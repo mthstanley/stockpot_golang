@@ -35,15 +35,19 @@ both.
 
 Other targets:
 
-| Target          | Description                                   |
-| --------------- | --------------------------------------------- |
-| `make dev`      | Run the API and frontend together             |
-| `make run`      | Start Postgres, run migrations, start the API |
-| `make frontend` | Start the frontend dev server                 |
-| `make migrate`  | Start Postgres and run migrations             |
-| `make build`    | Build the binary to `bin/stockpot`            |
-| `make db`       | Start Postgres and wait until it's healthy    |
-| `make db-stop`  | Stop Postgres                                 |
+| Target                  | Description                                   |
+| ----------------------- | --------------------------------------------- |
+| `make dev`              | Run the API and frontend together             |
+| `make run`              | Start Postgres, run migrations, start the API |
+| `make frontend`         | Start the frontend dev server                 |
+| `make migrate`          | Start Postgres and run migrations             |
+| `make build`            | Build the binary to `bin/stockpot`            |
+| `make test`             | Run Go and frontend unit tests                |
+| `make test-go`          | Run Go unit tests                             |
+| `make test-frontend`    | Run frontend unit tests                       |
+| `make test-integration` | Start Postgres and run integration tests      |
+| `make db`               | Start Postgres and wait until it's healthy    |
+| `make db-stop`          | Stop Postgres                                 |
 
 Use `CONFIG=path/to/config.yaml` to override the default config file
 (`configs/stockpot.yaml`).

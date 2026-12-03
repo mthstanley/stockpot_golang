@@ -1,6 +1,6 @@
 CONFIG ?= configs/stockpot.yaml
 
-.PHONY: dev run frontend build migrate db db-stop
+.PHONY: dev run frontend build test test-go test-frontend test-integration migrate db db-stop
 
 dev:
 	$(MAKE) -j2 run frontend
@@ -13,6 +13,17 @@ frontend:
 
 build:
 	go build -o bin/stockpot ./cmd/stockpot
+
+test: test-go test-frontend
+
+test-go:
+	go test ./...
+
+test-frontend:
+	npm test
+
+test-integration: db
+	go test -tags integration -count=1 ./test/...
 
 migrate: db
 	go run ./cmd/stockpot --config $(CONFIG) migrate

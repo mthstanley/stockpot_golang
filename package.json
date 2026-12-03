@@ -9,6 +9,7 @@
   "scripts": {
     "build": "npm run build -ws",
     "dev": "npm run dev -ws",
+    "test": "npm run test -ws",
     "clean": "npx -y rimraf node_modules **/node_modules/ package-lock.json && npm i",
     "lint": "eslint ./frontend && prettier ./frontend --check",
     "format": "prettier ./frontend --write"
