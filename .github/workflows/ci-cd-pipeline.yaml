@@ -3,13 +3,102 @@ name: CI/CD Pipeline
 on:
   push:
     branches: ["main"]
+  pull_request:
+    branches: ["main"]
 
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: mthstanley/stockpot
 
 jobs:
+  lint-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            tools/go.sum
+      - name: Lint
+        run: make lint-go
+
+  lint-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Lint
+        run: make lint-frontend
+
+  test-api:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      - name: Run unit tests
+        run: make test-go
+
+  test-frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Run unit tests
+        run: make test-frontend
+
+  integration-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: stockpot
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d stockpot"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+      # Postgres is provided by the service container, so this runs the tests
+      # directly instead of `make test-integration`, which starts it via docker compose.
+      - name: Run integration tests
+        run: go test -tags integration -count=1 ./test/...
+
   build-api:
+    if: github.event_name == 'push'
+    needs: [lint-api, lint-frontend, test-api, test-frontend, integration-test]
     outputs:
       image-tag: ${{ steps.meta.outputs.tags }}
     runs-on: ubuntu-latest
@@ -43,6 +132,8 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
   build-frontend:
+    if: github.event_name == 'push'
+    needs: [lint-api, lint-frontend, test-api, test-frontend, integration-test]
     outputs:
       image-tag: ${{ steps.meta.outputs.tags }}
     runs-on: ubuntu-latest
@@ -77,6 +168,7 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
 
   deploy:
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     needs: [build-frontend, build-api]
     steps:

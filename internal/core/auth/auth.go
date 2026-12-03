@@ -21,8 +21,8 @@ type AuthUserCredentials struct {
 
 const EntityType string = "auth user"
 
-var InvalidCredentialsError = errors.New("invalid credentials provided")
-var CredentialValidationError = errors.New("credential validation failed")
+var ErrInvalidCredentials = errors.New("invalid credentials provided")
+var ErrCredentialValidation = errors.New("credential validation failed")
 
 type AuthUser struct {
 	Username string
@@ -50,7 +50,7 @@ type JWT struct {
 
 func (JWT) isCredential() {}
 
-type Respository interface {
+type Repository interface {
 	GetAuthUserCredentials(ctx context.Context, username string) (*AuthUserCredentials, error)
 	CreateAuthUserCredentials(ctx context.Context, authUser AuthUserCredentials) (*AuthUserCredentials, error)
 }
@@ -62,7 +62,7 @@ type Service interface {
 }
 
 type DefaultService struct {
-	repo             Respository
+	repo             Repository
 	userService      user.Service
 	jwtSecret        string
 	jwtAudience      string
@@ -70,13 +70,13 @@ type DefaultService struct {
 	jwtSigningMethod jwt.SigningMethod
 }
 
-func NewDefaultService(repo Respository, userService user.Service, jwtTokenSecret string) *DefaultService {
+func NewDefaultService(repo Repository, userService user.Service, jwtTokenSecret string) *DefaultService {
 	return &DefaultService{
 		repo:             repo,
 		userService:      userService,
 		jwtSecret:        jwtTokenSecret,
 		jwtAudience:      "https://api.stockpot.com",
-		jwtExpiration:    time.Duration(7 * 24 * time.Hour),
+		jwtExpiration:    7 * 24 * time.Hour,
 		jwtSigningMethod: jwt.SigningMethodHS256,
 	}
 }
@@ -85,7 +85,7 @@ func (s DefaultService) Validate(ctx context.Context, credentials UserCredential
 	switch c := credentials.(type) {
 	case UsernameAndPassword:
 		// we should always do some hash comparison to avoid timing attacks
-		expectedPasswordHash := "$2a$10$hEKXCteotpUJy.WG3aid9ugM1vDkiB.e.P3R2Tc/GyY6C2k4yVCHG"
+		expectedPasswordHash := "$2a$10$hEKXCteotpUJy.WG3aid9ugM1vDkiB.e.P3R2Tc/GyY6C2k4yVCHG" //nolint:gosec // dummy hash compared against to keep timing constant
 		authUser, errResult := s.repo.GetAuthUserCredentials(ctx, c.Username)
 		var userResult *user.User
 		if errResult == nil {
@@ -95,18 +95,18 @@ func (s DefaultService) Validate(ctx context.Context, credentials UserCredential
 		err := bcrypt.CompareHashAndPassword([]byte(expectedPasswordHash), []byte(c.Password))
 		if err != nil {
 			if errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
-				return nil, fmt.Errorf("password is not valid: %w: %w", InvalidCredentialsError, err)
+				return nil, fmt.Errorf("password is not valid: %w: %w", ErrInvalidCredentials, err)
 			}
-			return nil, fmt.Errorf("unable to validate password: %w: %w", CredentialValidationError, err)
+			return nil, fmt.Errorf("unable to validate password: %w: %w", ErrCredentialValidation, err)
 		}
 
 		if errResult != nil {
 			aerr, ok := errors.AsType[*core.EntityNotFound](errResult)
 			authUserNotFound := ok && aerr.Type == EntityType
 			if authUserNotFound {
-				return nil, fmt.Errorf("no auth user with given username: %w: %w", InvalidCredentialsError, errResult)
+				return nil, fmt.Errorf("no auth user with given username: %w: %w", ErrInvalidCredentials, errResult)
 			}
-			return nil, fmt.Errorf("unable to fetch auth user: %w: %w", CredentialValidationError, errResult)
+			return nil, fmt.Errorf("unable to fetch auth user: %w: %w", ErrCredentialValidation, errResult)
 		}
 
 		return &AuthUser{Username: authUser.Username, User: *userResult}, nil
@@ -116,27 +116,27 @@ func (s DefaultService) Validate(ctx context.Context, credentials UserCredential
 		}, jwt.WithValidMethods([]string{s.jwtSigningMethod.Alg()}))
 
 		if err != nil {
-			return nil, fmt.Errorf("unable to parse and validate jwt: %w: %w", InvalidCredentialsError, err)
+			return nil, fmt.Errorf("unable to parse and validate jwt: %w: %w", ErrInvalidCredentials, err)
 		} else if claims, ok := token.Claims.(*Claims); ok {
 			authUser, err := s.repo.GetAuthUserCredentials(ctx, claims.Subject)
 			if err != nil {
 				if _, ok := errors.AsType[*core.EntityNotFound](err); ok {
-					return nil, fmt.Errorf("no matching auth user for jwt subject: %w: %w", InvalidCredentialsError, err)
+					return nil, fmt.Errorf("no matching auth user for jwt subject: %w: %w", ErrInvalidCredentials, err)
 				}
-				return nil, fmt.Errorf("unable to fetch auth user by jwt subject: %w: %w", CredentialValidationError, err)
+				return nil, fmt.Errorf("unable to fetch auth user by jwt subject: %w: %w", ErrCredentialValidation, err)
 			}
 
 			userResult, err := s.userService.Get(ctx, authUser.UserID)
 			if err != nil {
-				return nil, fmt.Errorf("unable to fetch user for auth user: %w: %w", CredentialValidationError, err)
+				return nil, fmt.Errorf("unable to fetch user for auth user: %w: %w", ErrCredentialValidation, err)
 			}
 
 			return &AuthUser{Username: authUser.Username, User: *userResult}, nil
 		} else {
-			return nil, fmt.Errorf("unknown claims type, cannot proceed: %w", InvalidCredentialsError)
+			return nil, fmt.Errorf("unknown claims type, cannot proceed: %w", ErrInvalidCredentials)
 		}
 	default:
-		return nil, fmt.Errorf("could not validate unsupported credential type %T: %w", credentials, InvalidCredentialsError)
+		return nil, fmt.Errorf("could not validate unsupported credential type %T: %w", credentials, ErrInvalidCredentials)
 	}
 }
 

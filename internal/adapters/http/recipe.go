@@ -531,7 +531,7 @@ func (h RecipeHandler) HandleGetRecipe(w http.ResponseWriter, r *http.Request) e
 		}
 
 		renderData := HTMLRecipeData{
-			JSONLD:             template.JS(data),
+			JSONLD:             template.JS(data), //nolint:gosec // json.Marshal escapes <, > and &, so this is safe inside a script tag
 			Name:               rec.Title,
 			RecipeIngredients:  schema.RecipeIngredient,
 			RecipeInstructions: schema.RecipeInstructions,
@@ -545,7 +545,7 @@ func (h RecipeHandler) HandleGetRecipe(w http.ResponseWriter, r *http.Request) e
 
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.WriteHeader(http.StatusOK)
-		fmt.Fprint(w, result.String())
+		_, _ = result.WriteTo(w)
 	}
 
 	return nil
@@ -560,7 +560,7 @@ func (h RecipeHandler) HandleCreateRecipe(w http.ResponseWriter, r *http.Request
 	var createRecipe CreateRecipe
 	err = json.NewDecoder(r.Body).Decode(&createRecipe)
 	if err != nil {
-		return errors.Join(RequestBodyDecodeError, err)
+		return errors.Join(ErrRequestBodyDecode, err)
 	}
 
 	createdRecipe, err := h.recipeService.Create(r.Context(), createRecipe.convertToRecipe(authUser.User))
@@ -585,7 +585,7 @@ func (h RecipeHandler) HandleUpdateRecipe(w http.ResponseWriter, r *http.Request
 	var updateRecipe UpdateRecipe
 	err = json.NewDecoder(r.Body).Decode(&updateRecipe)
 	if err != nil {
-		return errors.Join(RequestBodyDecodeError, err)
+		return errors.Join(ErrRequestBodyDecode, err)
 	}
 
 	existingRecipe, err := h.recipeService.GetByID(r.Context(), id)

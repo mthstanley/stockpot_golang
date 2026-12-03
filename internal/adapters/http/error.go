@@ -38,7 +38,7 @@ func (e *QueryValueParseError) Unwrap() error {
 	return e.Err
 }
 
-var RequestBodyDecodeError = errors.New("invalid request body")
+var ErrRequestBodyDecode = errors.New("invalid request body")
 
 type ErrorResponse struct {
 	Error   string `json:"error"`
@@ -95,7 +95,7 @@ func HandleErrors(next HandlerFuncWithError) http.Handler {
 				Error:   "Invalid query parameter",
 				Details: perr.Error(),
 			}
-		} else if errors.Is(err, RequestBodyDecodeError) {
+		} else if errors.Is(err, ErrRequestBodyDecode) {
 			status, errResponse = handleRequestBodyDecodeError(err)
 		} else if enterr, ok := errors.AsType[*core.EntityNotFound](err); ok {
 			status = http.StatusNotFound

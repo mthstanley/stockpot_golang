@@ -194,10 +194,11 @@ func TestGetExistingUser(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	res, err := server.Client().Get(server.URL + "/user/1")
 	if err != nil {
@@ -265,10 +266,11 @@ func TestSuccessfulAuthentication(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest("GET", server.URL+"/user/auth", nil)
 	if err != nil {
@@ -297,10 +299,11 @@ func TestTokenAuthenticationFlow(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest("POST", server.URL+"/user/token", nil)
 	if err != nil {
@@ -329,6 +332,7 @@ func TestTokenAuthenticationFlow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	defer res.Body.Close()
 
 	actual, _ := io.ReadAll(res.Body)
 	expected := `{"data":{"id":1,"name":"joe"}}`
@@ -346,10 +350,11 @@ func TestCreateRecipe(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest(
 		"POST",
@@ -479,10 +484,11 @@ func TestUpdateRecipeAddNewIngredient(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest(
 		"POST",
@@ -517,10 +523,11 @@ func TestUpdateRecipeAddNewIngredient(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 	req.SetBasicAuth("test", "secret")
-	_, err = server.Client().Do(req)
+	createRes, err := server.Client().Do(req)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	createRes.Body.Close()
 
 	req, err = http.NewRequest(
 		"POST",
@@ -652,10 +659,11 @@ func TestUpdateRecipeAddNewStep(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest(
 		"POST",
@@ -690,10 +698,11 @@ func TestUpdateRecipeAddNewStep(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 	req.SetBasicAuth("test", "secret")
-	_, err = server.Client().Do(req)
+	createRes, err := server.Client().Do(req)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	createRes.Body.Close()
 
 	req, err = http.NewRequest(
 		"POST",
@@ -821,10 +830,11 @@ func TestUpdateRecipeChangeExistingFields(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest(
 		"POST",
@@ -859,10 +869,11 @@ func TestUpdateRecipeChangeExistingFields(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 	req.SetBasicAuth("test", "secret")
-	_, err = server.Client().Do(req)
+	createRes, err := server.Client().Do(req)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	createRes.Body.Close()
 
 	req, err = http.NewRequest(
 		"POST",
@@ -982,10 +993,11 @@ func TestUpdateRecipeRemoveIngredientStep(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest(
 		"POST",
@@ -1030,10 +1042,11 @@ func TestUpdateRecipeRemoveIngredientStep(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 	req.SetBasicAuth("test", "secret")
-	_, err = server.Client().Do(req)
+	createRes, err := server.Client().Do(req)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	createRes.Body.Close()
 
 	req, err = http.NewRequest(
 		"POST",
@@ -1153,10 +1166,11 @@ func TestDeleteRecipe(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest(
 		"POST",
@@ -1339,10 +1353,11 @@ func TestCreateRecipePreservesIngredientOrder(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest(
 		"POST",
@@ -1377,10 +1392,11 @@ func TestCreateRecipePreservesIngredientOrder(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 	req.SetBasicAuth("test", "secret")
-	_, err = server.Client().Do(req)
+	createRes, err := server.Client().Do(req)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	createRes.Body.Close()
 
 	req, err = http.NewRequest(
 		"POST",
@@ -1479,10 +1495,11 @@ func TestUpdateRecipePreservesIngredientOrder(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	req, err := http.NewRequest(
 		"POST",
@@ -1517,10 +1534,11 @@ func TestUpdateRecipePreservesIngredientOrder(t *testing.T) {
 		t.Fatalf("expected no error, got %v", err)
 	}
 	req.SetBasicAuth("test", "secret")
-	_, err = server.Client().Do(req)
+	createRes, err := server.Client().Do(req)
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	createRes.Body.Close()
 
 	req, err = http.NewRequest(
 		"POST",
@@ -1623,10 +1641,11 @@ func TestGetRecipes(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	for _, body := range []string{
 		`{
@@ -1683,10 +1702,11 @@ func TestGetRecipes(t *testing.T) {
 			t.Fatalf("expected no error, got %v", err)
 		}
 		req.SetBasicAuth("test", "secret")
-		_, err = server.Client().Do(req)
+		createRes, err := server.Client().Do(req)
 		if err != nil {
 			t.Fatalf("expected no error, got %v", err)
 		}
+		createRes.Body.Close()
 	}
 
 	req, err := http.NewRequest("GET", server.URL+"/recipe", nil)
@@ -1832,10 +1852,11 @@ func TestGetRecipesPagination(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	for i := 1; i <= 5; i++ {
 		body := fmt.Sprintf(`{
@@ -1964,10 +1985,11 @@ func TestGetRecipesSearch(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 
-	_, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
 	if err != nil {
 		t.Fatalf("expected no error, got %v", err)
 	}
+	signupRes.Body.Close()
 
 	idToChange := 4
 	recipes := []struct {

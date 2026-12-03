@@ -187,7 +187,7 @@ func (r RecipeRepository) Create(ctx context.Context, rec recipe.Recipe) (*recip
 		return nil, fmt.Errorf("failed to create db transaction: %w", err)
 	}
 
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	qtx := db.New(r.db).WithTx(tx)
 
 	var ingredientNames []string
@@ -257,7 +257,7 @@ func (r RecipeRepository) Update(ctx context.Context, rec recipe.Recipe) (*recip
 		return nil, fmt.Errorf("failed to create db transaction: %w", err)
 	}
 
-	defer tx.Rollback(ctx)
+	defer func() { _ = tx.Rollback(ctx) }()
 	qtx := db.New(r.db).WithTx(tx)
 
 	var ingredientNames []string

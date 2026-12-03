@@ -61,7 +61,7 @@ func ValidateAuth(authService auth.Service) func(http.Handler) http.Handler {
 				credential,
 			)
 			if err != nil {
-				if !errors.Is(err, auth.InvalidCredentialsError) {
+				if !errors.Is(err, auth.ErrInvalidCredentials) {
 					// if we got an error that would not be part of the normal
 					// flow for invalid credentials then log it
 					log.Println("error validating user auth:", err)
