@@ -20,31 +20,6 @@ services:
       start_period: 30s
       timeout: 10s
 
-  migrate:
-    build:
-      context: .
-      dockerfile: build/api.dockerfile
-    entrypoint: sh -c "./stockpot --config configs/stockpot.yaml migrate"
-    env_file:
-      - .env
-    depends_on:
-      postgres:
-        condition: service_healthy
-        restart: true
-
-  api:
-    build:
-      context: .
-      dockerfile: build/api.dockerfile
-    env_file:
-      - .env
-    image: stockpot
-    ports:
-      - 8080:8080 # CRUD API
-    depends_on:
-      migrate:
-        condition: service_completed_successfully
-
 networks:
   app:
     driver: bridge
