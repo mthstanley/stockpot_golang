@@ -46,8 +46,15 @@ Other targets:
 | `make test-go`          | Run Go unit tests                             |
 | `make test-frontend`    | Run frontend unit tests                       |
 | `make test-integration` | Start Postgres and run integration tests      |
+| `make lint`             | Check Go and frontend linting and formatting  |
+| `make fmt`              | Format Go and frontend code                   |
+| `make hooks`            | Install the git pre-commit hook               |
 | `make db`               | Start Postgres and wait until it's healthy    |
 | `make db-stop`          | Stop Postgres                                 |
 
 Use `CONFIG=path/to/config.yaml` to override the default config file
 (`configs/stockpot.yaml`).
+
+Run `make hooks` once after cloning to enable the pre-commit hook, which runs
+`make lint` before each commit. Go linting uses golangci-lint, pinned in
+`tools/go.mod` and run via `go tool`, so no separate install is needed.

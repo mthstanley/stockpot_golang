@@ -83,7 +83,7 @@ func (h UserHandler) HandleCreateUser(w http.ResponseWriter, r *http.Request) er
 	var createUser CreateUser
 	err := json.NewDecoder(r.Body).Decode(&createUser)
 	if err != nil {
-		return errors.Join(RequestBodyDecodeError, err)
+		return errors.Join(ErrRequestBodyDecode, err)
 	}
 
 	u, err := h.userService.Create(r.Context(), *createUser.convertToUser())

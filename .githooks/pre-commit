@@ -1,0 +1,9 @@
+#!/bin/sh
+# Checks linting and formatting before each commit. Enable with `make hooks`;
+# skip once with `git commit --no-verify`.
+
+if ! make -k lint; then
+	echo
+	echo "pre-commit: lint failed. Run 'make fmt' to fix formatting, then fix any remaining issues."
+	exit 1
+fi

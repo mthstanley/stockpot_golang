@@ -22,8 +22,8 @@ var (
 		// Only bind the flags of the command being executed. Subcommands share
 		// flag names (e.g. db-host), so binding every subcommand's flags would
 		// let whichever was bound last shadow the flags actually passed in.
-		PersistentPreRun: func(cmd *cobra.Command, args []string) {
-			viper.BindPFlags(cmd.Flags())
+		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+			return viper.BindPFlags(cmd.Flags())
 		},
 	}
 )
@@ -38,7 +38,9 @@ func main() {
 			log.Fatalf("Error loading .env file: %v", err)
 		}
 	}
-	rootCMD.Execute()
+	if err := rootCMD.Execute(); err != nil {
+		os.Exit(1)
+	}
 }
 
 func init() {
