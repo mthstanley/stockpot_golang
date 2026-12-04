@@ -1,11 +1,49 @@
+/*
+ * Theme tokens. Light values are the default and dark values override them
+ * under `prefers-color-scheme: dark`. Components should only reference these
+ * tokens, never raw color values, so both modes stay readable.
+ *
+ * Every text/background pair below meets WCAG AA (4.5:1 for text, 3:1 for UI
+ * components such as borders, icons and focus rings) in both modes.
+ */
 :root {
   font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
   color-scheme: light dark;
-  color: rgba(255, 255, 255, 0.87);
-  background-color: #242424;
+
+  /* Page */
+  --color-bg: #ffffff;
+  --color-text: #213547;
+  --color-text-muted: #5b6675;
+
+  /* Raised elements: buttons, hovered controls */
+  --color-surface: #f1f3f5;
+  --color-border: #767f8a;
+
+  /* Form fields */
+  --color-input-bg: #ffffff;
+  --color-input-text: var(--color-text);
+  --color-input-border: var(--color-border);
+  --color-icon: var(--color-text-muted);
+
+  /* Links, highlights and focus */
+  --color-accent: #4338ca;
+  --color-accent-hover: #312e81;
+  --color-on-accent: #ffffff;
+  --color-focus-ring: var(--color-accent);
+
+  /* Navbar (always dark, in both modes) */
+  --color-nav-bg: #1f2937;
+  --color-nav-text: #f9fafb;
+  --color-nav-hover-bg: #374151;
+  --color-nav-active-bg: #4338ca;
+  --color-nav-active-text: #ffffff;
+  --color-nav-focus-ring: var(--color-nav-text);
+
+  color: var(--color-text);
+  background-color: var(--color-bg);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -13,13 +51,33 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #1c1c1e;
+    --color-text: #e6e6e6;
+    --color-text-muted: #a1a1aa;
+
+    --color-surface: #2c2c30;
+    --color-border: #7c7c85;
+
+    --color-input-bg: #2c2c30;
+
+    --color-accent: #a5b4fc;
+    --color-accent-hover: #c7d2fe;
+    --color-on-accent: #1c1c1e;
+
+    --color-nav-bg: #111113;
+    --color-nav-hover-bg: #2f2f35;
+  }
+}
+
 a {
   font-weight: 500;
-  color: #646cff;
+  color: var(--color-accent);
   text-decoration: inherit;
 }
 a:hover {
-  color: #535bf2;
+  color: var(--color-accent-hover);
 }
 
 body {
@@ -37,32 +95,34 @@ h1 {
 
 button {
   border-radius: 8px;
-  border: 1px solid transparent;
+  border: 1px solid var(--color-border);
   padding: 0.6em 1.2em;
   font-size: 1em;
   font-weight: 500;
   font-family: inherit;
-  background-color: #1a1a1a;
+  color: var(--color-text);
+  background-color: var(--color-surface);
   cursor: pointer;
   transition: border-color 0.25s;
 }
 button:hover {
-  border-color: #646cff;
-}
-button:focus,
-button:focus-visible {
-  outline: 4px auto -webkit-focus-ring-color;
+  border-color: var(--color-accent);
 }
 
-@media (prefers-color-scheme: light) {
-  :root {
-    color: #213547;
-    background-color: #ffffff;
-  }
-  a:hover {
-    color: #747bff;
-  }
-  button {
-    background-color: #f9f9f9;
-  }
+input,
+textarea,
+select {
+  color: var(--color-input-text);
+  background-color: var(--color-input-bg);
+  border: 1px solid var(--color-input-border);
+}
+
+::placeholder {
+  color: var(--color-text-muted);
+  opacity: 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
 }

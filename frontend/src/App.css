@@ -96,17 +96,28 @@ textarea:not([rows]) {
 }
 
 form.search {
+  position: relative;
   width: 100%;
+
+  /* Search icon drawn as a mask so it takes the theme's icon color */
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 12px;
+    width: 16px;
+    height: 16px;
+    transform: translateY(-50%);
+    background-color: var(--color-icon);
+    mask: url("./assets/search.svg") no-repeat center / contain;
+    pointer-events: none;
+  }
 }
 
 input.search {
   height: 100%;
-  background-image: url("./assets/search.svg");
-  background-repeat: no-repeat;
-  background-position: 12px center;
-  background-size: 16px 16px;
   padding-left: 38px;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-input-border);
   border-radius: 6px;
   font-size: 16px;
 }
@@ -114,7 +125,8 @@ input.search {
 nav.navbar {
   position: fixed;
   top: 0;
-  background-color: #333;
+  background-color: var(--color-nav-bg);
+  color: var(--color-nav-text);
   width: 100%;
   height: 70px;
 
@@ -158,19 +170,26 @@ nav.navbar {
             display: flex;
             justify-content: center;
             align-items: center;
-            color: currentColor;
+            color: var(--color-nav-text);
             text-align: center;
             padding: 14px 16px;
             text-decoration: none;
             height: 100%;
 
             &:hover {
-              color: currentColor;
-              background-color: #111;
+              color: var(--color-nav-text);
+              background-color: var(--color-nav-hover-bg);
+              text-decoration: underline;
+            }
+
+            &:focus-visible {
+              outline-color: var(--color-nav-focus-ring);
+              outline-offset: -4px;
             }
 
             &.active {
-              background-color: #403eb8;
+              color: var(--color-nav-active-text);
+              background-color: var(--color-nav-active-bg);
             }
           }
         }
@@ -222,7 +241,7 @@ main {
   .summary {
     display: flex;
     flex-wrap: wrap;
-    border-bottom: 1px solid;
+    border-bottom: 1px solid var(--color-border);
     min-width: 0;
 
     .title {
@@ -425,7 +444,7 @@ form.recipe {
 }
 
 div.pagination {
-  border-top: 1px solid #eeeeee;
+  border-top: 1px solid var(--color-border);
   padding-top: 0.5em;
   text-align: center;
 
@@ -455,11 +474,16 @@ div.pagination {
 
   a {
     display: block;
-    border: 1px solid #999999;
+    border: 1px solid var(--color-border);
     border-radius: 0.2em;
     text-decoration: none;
-    color: inherit;
+    color: var(--color-text);
     padding: 0.5em 1em;
+
+    &:hover:not(.disabled, .current-page) {
+      background-color: var(--color-surface);
+      border-color: var(--color-accent);
+    }
   }
 
   a.disabled {
@@ -468,6 +492,8 @@ div.pagination {
   }
 
   a.current-page {
-    background-color: #333;
+    color: var(--color-on-accent);
+    background-color: var(--color-accent);
+    border-color: var(--color-accent);
   }
 }
