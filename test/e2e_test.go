@@ -1935,6 +1935,88 @@ func TestGetRecipesEmpty(t *testing.T) {
 	}
 }
 
+func TestRecipeWithoutIngredientsOrStepsReturnsEmptyArrays(t *testing.T) {
+	ctx := context.Background()
+	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
+
+	signupRes, err := server.Client().Post(server.URL+"/user", "application/json", strings.NewReader(`{"username": "test", "password": "secret", "name": "joe"}`))
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	signupRes.Body.Close()
+
+	type listsOnly struct {
+		Ingredients json.RawMessage `json:"ingredients"`
+		Steps       json.RawMessage `json:"steps"`
+	}
+	assertEmptyArrays := func(t *testing.T, got listsOnly) {
+		t.Helper()
+		if string(got.Ingredients) != "[]" {
+			t.Errorf(`expected "ingredients": [], got %s`, got.Ingredients)
+		}
+		if string(got.Steps) != "[]" {
+			t.Errorf(`expected "steps": [], got %s`, got.Steps)
+		}
+	}
+	do := func(t *testing.T, method, path, body string, out any) {
+		t.Helper()
+		req, err := http.NewRequest(method, server.URL+path, strings.NewReader(body))
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		req.Header.Set("Accept", "application/json")
+		req.SetBasicAuth("test", "secret")
+		res, err := server.Client().Do(req)
+		if err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+		defer res.Body.Close()
+		if res.StatusCode >= 300 {
+			b, _ := io.ReadAll(res.Body)
+			t.Fatalf("%s %s: unexpected status %d: %s", method, path, res.StatusCode, b)
+		}
+		if err := json.NewDecoder(res.Body).Decode(out); err != nil {
+			t.Fatalf("expected no error, got %v", err)
+		}
+	}
+
+	var created struct {
+		Data struct {
+			ID int64 `json:"id"`
+			listsOnly
+		} `json:"data"`
+	}
+	do(t, "POST", "/recipe", `{"title": "Water", "yield_quantity": 1, "yield_units": "cups"}`, &created)
+	t.Run("create", func(t *testing.T) { assertEmptyArrays(t, created.Data.listsOnly) })
+
+	t.Run("get by id", func(t *testing.T) {
+		var got struct {
+			Data listsOnly `json:"data"`
+		}
+		do(t, "GET", "/recipe/"+strconv.FormatInt(created.Data.ID, 10), "", &got)
+		assertEmptyArrays(t, got.Data)
+	})
+
+	t.Run("list", func(t *testing.T) {
+		var got struct {
+			Data []listsOnly `json:"data"`
+		}
+		do(t, "GET", "/recipe", "", &got)
+		if len(got.Data) != 1 {
+			t.Fatalf("expected 1 recipe, got %d", len(got.Data))
+		}
+		assertEmptyArrays(t, got.Data[0])
+	})
+
+	t.Run("update", func(t *testing.T) {
+		var got struct {
+			Data listsOnly `json:"data"`
+		}
+		do(t, "POST", "/recipe/"+strconv.FormatInt(created.Data.ID, 10), `{"title": "Ice", "yield_quantity": 1, "yield_units": "cups"}`, &got)
+		assertEmptyArrays(t, got.Data)
+	})
+}
+
 func TestGetRecipesInvalidPagination(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})

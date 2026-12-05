@@ -214,11 +214,11 @@ func convertToGetRecipe(r recipe.Recipe) GetRecipe {
 	if r.ID != nil {
 		id = *r.ID
 	}
-	var i []GetRecipeIngredient
+	i := make([]GetRecipeIngredient, 0, len(r.Ingredients))
 	for _, ri := range r.Ingredients {
 		i = append(i, convertToGetRecipeIngredient(ri))
 	}
-	var s []GetStep
+	s := make([]GetStep, 0, len(r.Steps))
 	for _, rs := range r.Steps {
 		s = append(s, convertToGetStep(rs))
 	}
@@ -286,11 +286,11 @@ type CreateRecipe struct {
 }
 
 func (c CreateRecipe) convertToRecipe(u user.User) recipe.Recipe {
-	var i []recipe.RecipeIngredient
+	i := make([]recipe.RecipeIngredient, 0, len(c.Ingredients))
 	for _, ri := range c.Ingredients {
 		i = append(i, ri.convertToRecipeIngredient())
 	}
-	var s []recipe.Step
+	s := make([]recipe.Step, 0, len(c.Steps))
 	for _, rs := range c.Steps {
 		s = append(s, rs.convertToStep())
 	}
@@ -360,11 +360,11 @@ type UpdateRecipe struct {
 }
 
 func (u UpdateRecipe) convertToRecipe(id int64, author user.User) recipe.Recipe {
-	var i []recipe.RecipeIngredient
+	i := make([]recipe.RecipeIngredient, 0, len(u.Ingredients))
 	for _, ri := range u.Ingredients {
 		i = append(i, ri.convertToRecipeIngredient())
 	}
-	var s []recipe.Step
+	s := make([]recipe.Step, 0, len(u.Steps))
 	for _, rs := range u.Steps {
 		s = append(s, rs.convertToStep())
 	}
