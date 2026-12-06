@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/mthstanley/stockpot/internal/adapters/postgres"
 	"github.com/mthstanley/stockpot/internal/core/auth"
+	"github.com/mthstanley/stockpot/internal/core/mealplan"
 	"github.com/mthstanley/stockpot/internal/core/recipe"
 	user "github.com/mthstanley/stockpot/internal/core/user"
 )
@@ -20,6 +21,7 @@ type Server struct {
 	userService       user.Service
 	authService       auth.Service
 	recipeService     recipe.Service
+	mealPlanService   mealplan.Service
 	apiDomain         string
 	disableUserSignup bool
 }
@@ -31,17 +33,20 @@ func NewServer(db *pgxpool.Pool, jwtSecret string, apiDomain string, disableUser
 	authService := auth.NewDefaultService(authRepo, userService, jwtSecret)
 	recipeRepo := postgres.NewRecipeRepository(db)
 	recipeService := recipe.NewDefaultService(recipeRepo)
+	mealPlanRepo := postgres.NewMealPlanRepository(db)
+	mealPlanService := mealplan.NewDefaultService(mealPlanRepo, recipeService)
 	return Server{
 		userService,
 		authService,
 		recipeService,
+		mealPlanService,
 		apiDomain,
 		disableUserSignup,
 	}
 }
 
 func (s Server) Serve(addr string) error {
-	router := NewRouter(s.userService, s.authService, s.recipeService, s.apiDomain, s.disableUserSignup)
+	router := NewRouter(s.userService, s.authService, s.recipeService, s.mealPlanService, s.apiDomain, s.disableUserSignup)
 
 	api := http.Server{
 		Addr:         addr,

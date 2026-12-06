@@ -55,6 +55,7 @@ type Repository interface {
 	Get(ctx context.Context, page int32, size int32, search string) ([]Recipe, error)
 	Count(ctx context.Context, search string) (int64, error)
 	GetByID(ctx context.Context, id int64) (*Recipe, error)
+	GetByIDs(ctx context.Context, ids []int64) ([]Recipe, error)
 	Create(ctx context.Context, rec Recipe) (*Recipe, error)
 	Update(ctx context.Context, rec Recipe) (*Recipe, error)
 	DeleteByID(ctx context.Context, id int64) (*Recipe, error)
@@ -65,6 +66,7 @@ type Service interface {
 	Get(ctx context.Context, page int32, size int32, search string) ([]Recipe, error)
 	Count(ctx context.Context, search string) (int64, error)
 	GetByID(ctx context.Context, id int64) (*Recipe, error)
+	GetByIDs(ctx context.Context, ids []int64) ([]Recipe, error)
 	Create(ctx context.Context, rec Recipe) (*Recipe, error)
 	Update(ctx context.Context, rec Recipe) (*Recipe, error)
 	DeleteByID(ctx context.Context, id int64) (*Recipe, error)
@@ -89,6 +91,10 @@ func (s DefaultService) Count(ctx context.Context, search string) (int64, error)
 
 func (s DefaultService) GetByID(ctx context.Context, id int64) (*Recipe, error) {
 	return s.repo.GetByID(ctx, id)
+}
+
+func (s DefaultService) GetByIDs(ctx context.Context, ids []int64) ([]Recipe, error) {
+	return s.repo.GetByIDs(ctx, ids)
 }
 
 func (s DefaultService) Create(ctx context.Context, rec Recipe) (*Recipe, error) {

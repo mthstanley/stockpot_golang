@@ -25,6 +25,19 @@ type Ingredient struct {
 	Name string
 }
 
+type MealPlan struct {
+	ID        int64
+	Name      string
+	Notes     pgtype.Text
+	Owner     int64
+	CreatedAt pgtype.Timestamptz
+}
+
+type MealPlanRecipe struct {
+	MealPlan int64
+	Recipe   int64
+}
+
 type Recipe struct {
 	ID            int64
 	Title         string

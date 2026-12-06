@@ -20,6 +20,7 @@ import (
 	stockpothttp "github.com/mthstanley/stockpot/internal/adapters/http"
 	"github.com/mthstanley/stockpot/internal/adapters/postgres"
 	"github.com/mthstanley/stockpot/internal/core/auth"
+	"github.com/mthstanley/stockpot/internal/core/mealplan"
 	"github.com/mthstanley/stockpot/internal/core/recipe"
 	"github.com/mthstanley/stockpot/internal/core/user"
 	"github.com/pressly/goose/v3"
@@ -91,8 +92,10 @@ func setupHTTPServer(ctx context.Context, t *testing.T, config serverConfig) *ht
 	authService := auth.NewDefaultService(authRepo, userService, "secret")
 	recipeRepo := postgres.NewRecipeRepository(db)
 	recipeService := recipe.NewDefaultService(recipeRepo)
+	mealPlanRepo := postgres.NewMealPlanRepository(db)
+	mealPlanService := mealplan.NewDefaultService(mealPlanRepo, recipeService)
 
-	router := stockpothttp.NewRouter(userService, authService, recipeService, "localhost", config.disableUserSignup)
+	router := stockpothttp.NewRouter(userService, authService, recipeService, mealPlanService, "localhost", config.disableUserSignup)
 	server := httptest.NewServer(*router)
 
 	t.Cleanup(func() {

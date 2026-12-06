@@ -26,6 +26,16 @@ type APIResponse[T any] struct {
 	Meta   ResponseMeta    `json:"meta,omitzero"`
 }
 
+// newResponseMeta describes one page of a paged list of total items.
+func newResponseMeta(page int32, size int32, total int64) ResponseMeta {
+	return ResponseMeta{
+		Page:  int(page),
+		Size:  int(size),
+		Pages: max(1, (int(total)+int(size)-1)/int(size)),
+		Items: int(total),
+	}
+}
+
 func writeJSON[T any](w http.ResponseWriter, status int, body APIResponse[T]) error {
 	data, err := json.Marshal(&body)
 	if err != nil {

@@ -4,6 +4,7 @@ import (
 	"net/http"
 
 	"github.com/mthstanley/stockpot/internal/core/auth"
+	"github.com/mthstanley/stockpot/internal/core/mealplan"
 	"github.com/mthstanley/stockpot/internal/core/recipe"
 	user "github.com/mthstanley/stockpot/internal/core/user"
 	"github.com/rs/cors"
@@ -11,10 +12,11 @@ import (
 
 type HandlerFuncWithError = func(w http.ResponseWriter, r *http.Request) error
 
-func NewRouter(userService user.Service, authService auth.Service, recipeService recipe.Service, apiDomain string, disableUserSignup bool) *http.Handler {
+func NewRouter(userService user.Service, authService auth.Service, recipeService recipe.Service, mealPlanService mealplan.Service, apiDomain string, disableUserSignup bool) *http.Handler {
 	userHandler := NewUserHandler(userService, authService)
 	validateAuth := ValidateAuth(authService)
 	recipeHandler := NewRecipeHandler(recipeService)
+	mealPlanHandler := NewMealPlanHandler(mealPlanService)
 
 	mux := http.NewServeMux()
 
@@ -31,6 +33,12 @@ func NewRouter(userService user.Service, authService auth.Service, recipeService
 	mux.Handle("GET /recipe/{id}", HandleErrors(recipeHandler.HandleGetRecipe))
 	mux.Handle("POST /recipe/{id}", validateAuth(HandleErrors(recipeHandler.HandleUpdateRecipe)))
 	mux.Handle("DELETE /recipe/{id}", validateAuth(HandleErrors(recipeHandler.HandleDeleteRecipe)))
+
+	mux.Handle("GET /mealplan", validateAuth(HandleErrors(mealPlanHandler.HandleGetMealPlans)))
+	mux.Handle("POST /mealplan", validateAuth(HandleErrors(mealPlanHandler.HandleCreateMealPlan)))
+	mux.Handle("GET /mealplan/{id}", validateAuth(HandleErrors(mealPlanHandler.HandleGetMealPlan)))
+	mux.Handle("POST /mealplan/{id}", validateAuth(HandleErrors(mealPlanHandler.HandleUpdateMealPlan)))
+	mux.Handle("DELETE /mealplan/{id}", validateAuth(HandleErrors(mealPlanHandler.HandleDeleteMealPlan)))
 
 	c := cors.New(cors.Options{
 		AllowedOrigins:   []string{apiDomain},
