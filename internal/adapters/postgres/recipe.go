@@ -28,7 +28,6 @@ func (r RecipeRepository) Count(ctx context.Context, search string) (int64, erro
 
 func (r RecipeRepository) Get(ctx context.Context, page int32, size int32, search string) ([]recipe.Recipe, error) {
 	queries := db.New(r.db)
-	recipes := make(map[int64]recipe.Recipe)
 
 	dbRecipes, err := queries.GetRecipes(
 		ctx,
@@ -43,6 +42,36 @@ func (r RecipeRepository) Get(ctx context.Context, page int32, size int32, searc
 		}
 		return nil, fmt.Errorf("failed to retrieve recipe: %w", err)
 	}
+
+	return hydrateRecipes(ctx, queries, dbRecipes)
+}
+
+func (r RecipeRepository) GetByIDs(ctx context.Context, ids []int64) ([]recipe.Recipe, error) {
+	if len(ids) == 0 {
+		return []recipe.Recipe{}, nil
+	}
+
+	queries := db.New(r.db)
+
+	dbRecipes, err := queries.GetRecipesByIDs(ctx, ids)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			return []recipe.Recipe{}, nil
+		}
+		return nil, fmt.Errorf("failed to retrieve recipes by id: %w", err)
+	}
+
+	rows := make([]db.GetRecipesRow, 0, len(dbRecipes))
+	for _, r := range dbRecipes {
+		rows = append(rows, db.GetRecipesRow(r))
+	}
+	return hydrateRecipes(ctx, queries, rows)
+}
+
+// hydrateRecipes converts recipe rows to domain models and fills in their
+// steps and ingredients, preserving the order of the given rows.
+func hydrateRecipes(ctx context.Context, queries *db.Queries, dbRecipes []db.GetRecipesRow) ([]recipe.Recipe, error) {
+	recipes := make(map[int64]recipe.Recipe)
 
 	// preserve the query's ordering (relevance when searching), since map iteration is unordered
 	recipeIds := make([]int64, 0, len(dbRecipes))
