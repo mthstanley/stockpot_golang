@@ -449,12 +449,7 @@ func (h RecipeHandler) HandleGetRecipes(w http.ResponseWriter, r *http.Request) 
 		http.StatusOK,
 		APIResponse[[]GetRecipe]{
 			Data: getRecipes,
-			Meta: ResponseMeta{
-				Page:  int(page),
-				Size:  int(size),
-				Pages: max(1, (int(recipeCount)+int(size)-1)/int(size)),
-				Items: int(recipeCount),
-			},
+			Meta: newResponseMeta(page, size, recipeCount),
 		},
 	)
 }
