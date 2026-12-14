@@ -10,16 +10,14 @@ import (
 
 	"github.com/mthstanley/stockpot/internal/core"
 	"github.com/mthstanley/stockpot/internal/core/mealplan"
-	"github.com/mthstanley/stockpot/internal/core/recipe"
 	"github.com/mthstanley/stockpot/internal/core/user"
 )
 
 type GetMealPlan struct {
-	ID      int64       `json:"id"`
-	Name    string      `json:"name"`
-	Notes   *string     `json:"notes"`
-	Owner   GetUser     `json:"owner"`
-	Recipes []GetRecipe `json:"recipes"`
+	ID    int64   `json:"id"`
+	Name  string  `json:"name"`
+	Notes *string `json:"notes"`
+	Owner GetUser `json:"owner"`
 }
 
 func convertToGetMealPlan(p mealplan.MealPlan) GetMealPlan {
@@ -27,38 +25,27 @@ func convertToGetMealPlan(p mealplan.MealPlan) GetMealPlan {
 	if p.ID != nil {
 		id = *p.ID
 	}
-	recipes := make([]GetRecipe, 0, len(p.Recipes))
-	for _, r := range p.Recipes {
-		recipes = append(recipes, convertToGetRecipe(r))
-	}
 	return GetMealPlan{
-		ID:      id,
-		Name:    p.Name,
-		Notes:   p.Notes,
-		Owner:   convertToGetUser(&p.Owner),
-		Recipes: recipes,
+		ID:    id,
+		Name:  p.Name,
+		Notes: p.Notes,
+		Owner: convertToGetUser(&p.Owner),
 	}
 }
 
 // SaveMealPlan is the request body for both creating a meal plan and
 // replacing an existing one.
 type SaveMealPlan struct {
-	Name      string  `json:"name"`
-	Notes     *string `json:"notes"`
-	RecipeIDs []int64 `json:"recipe_ids"`
+	Name  string  `json:"name"`
+	Notes *string `json:"notes"`
 }
 
 func (s SaveMealPlan) convertToMealPlan(id *int64, owner user.User) mealplan.MealPlan {
-	recipes := make([]recipe.Recipe, 0, len(s.RecipeIDs))
-	for _, rid := range s.RecipeIDs {
-		recipes = append(recipes, recipe.Recipe{ID: &rid})
-	}
 	return mealplan.MealPlan{
-		ID:      id,
-		Name:    s.Name,
-		Notes:   s.Notes,
-		Owner:   owner,
-		Recipes: recipes,
+		ID:    id,
+		Name:  s.Name,
+		Notes: s.Notes,
+		Owner: owner,
 	}
 }
 

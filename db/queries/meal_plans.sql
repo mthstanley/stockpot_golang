@@ -43,18 +43,3 @@ SELECT COUNT(1)
 FROM meal_plan AS mp
 WHERE mp.owner = @owner
     AND (@search_query::text = '' OR mp.name ILIKE '%' || @search_query::text || '%');
-
--- name: GetMealPlanRecipeIDs :many
-SELECT meal_plan, recipe
-FROM meal_plan_recipe
-WHERE meal_plan = ANY(@meal_plan_ids::bigint[])
-ORDER BY meal_plan, recipe;
-
--- name: DeleteMealPlanRecipesExcept :exec
-DELETE FROM meal_plan_recipe
-WHERE meal_plan = @meal_plan AND recipe != ALL(@recipe_ids::bigint[]);
-
--- name: InsertMealPlanRecipes :exec
-INSERT INTO meal_plan_recipe (meal_plan, recipe)
-SELECT @meal_plan::bigint, unnest(@recipe_ids::bigint[])
-ON CONFLICT DO NOTHING;

@@ -33,11 +33,6 @@ type MealPlan struct {
 	CreatedAt pgtype.Timestamptz
 }
 
-type MealPlanRecipe struct {
-	MealPlan int64
-	Recipe   int64
-}
-
 type Recipe struct {
 	ID            int64
 	Title         string

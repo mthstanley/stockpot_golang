@@ -34,7 +34,7 @@ func NewServer(db *pgxpool.Pool, jwtSecret string, apiDomain string, disableUser
 	recipeRepo := postgres.NewRecipeRepository(db)
 	recipeService := recipe.NewDefaultService(recipeRepo)
 	mealPlanRepo := postgres.NewMealPlanRepository(db)
-	mealPlanService := mealplan.NewDefaultService(mealPlanRepo, recipeService)
+	mealPlanService := mealplan.NewDefaultService(mealPlanRepo)
 	return Server{
 		userService,
 		authService,

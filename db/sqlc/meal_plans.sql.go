@@ -40,21 +40,6 @@ func (q *Queries) DeleteMealPlan(ctx context.Context, id int64) error {
 	return err
 }
 
-const deleteMealPlanRecipesExcept = `-- name: DeleteMealPlanRecipesExcept :exec
-DELETE FROM meal_plan_recipe
-WHERE meal_plan = $1 AND recipe != ALL($2::bigint[])
-`
-
-type DeleteMealPlanRecipesExceptParams struct {
-	MealPlan  int64
-	RecipeIds []int64
-}
-
-func (q *Queries) DeleteMealPlanRecipesExcept(ctx context.Context, arg DeleteMealPlanRecipesExceptParams) error {
-	_, err := q.db.Exec(ctx, deleteMealPlanRecipesExcept, arg.MealPlan, arg.RecipeIds)
-	return err
-}
-
 const getMealPlan = `-- name: GetMealPlan :one
 SELECT
     mp.id,
@@ -84,33 +69,6 @@ func (q *Queries) GetMealPlan(ctx context.Context, id int64) (GetMealPlanRow, er
 		&i.AppUser.Name,
 	)
 	return i, err
-}
-
-const getMealPlanRecipeIDs = `-- name: GetMealPlanRecipeIDs :many
-SELECT meal_plan, recipe
-FROM meal_plan_recipe
-WHERE meal_plan = ANY($1::bigint[])
-ORDER BY meal_plan, recipe
-`
-
-func (q *Queries) GetMealPlanRecipeIDs(ctx context.Context, mealPlanIds []int64) ([]MealPlanRecipe, error) {
-	rows, err := q.db.Query(ctx, getMealPlanRecipeIDs, mealPlanIds)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	var items []MealPlanRecipe
-	for rows.Next() {
-		var i MealPlanRecipe
-		if err := rows.Scan(&i.MealPlan, &i.Recipe); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const getMealPlansByOwner = `-- name: GetMealPlansByOwner :many
@@ -195,22 +153,6 @@ func (q *Queries) InsertMealPlan(ctx context.Context, arg InsertMealPlanParams) 
 		&i.CreatedAt,
 	)
 	return i, err
-}
-
-const insertMealPlanRecipes = `-- name: InsertMealPlanRecipes :exec
-INSERT INTO meal_plan_recipe (meal_plan, recipe)
-SELECT $1::bigint, unnest($2::bigint[])
-ON CONFLICT DO NOTHING
-`
-
-type InsertMealPlanRecipesParams struct {
-	MealPlan  int64
-	RecipeIds []int64
-}
-
-func (q *Queries) InsertMealPlanRecipes(ctx context.Context, arg InsertMealPlanRecipesParams) error {
-	_, err := q.db.Exec(ctx, insertMealPlanRecipes, arg.MealPlan, arg.RecipeIds)
-	return err
 }
 
 const updateMealPlan = `-- name: UpdateMealPlan :one

@@ -65,27 +65,10 @@ func (c testClient) do(method, path, body string) (int, string) {
 	return res.StatusCode, string(data)
 }
 
-func (c testClient) createRecipe(title string) {
+func (c testClient) createMealPlan(name string) int64 {
 	c.t.Helper()
 
-	body := fmt.Sprintf(`{
-		"title": %q,
-		"yield_quantity": 1,
-		"yield_units": "grams",
-		"ingredients": [],
-		"steps": []
-	}`, title)
-	status, res := c.do("POST", "/recipe", body)
-	if status != 201 {
-		c.t.Fatalf("expected status code 201 creating recipe, got %d: %s", status, res)
-	}
-}
-
-func (c testClient) createMealPlan(name string, recipeIDs []int64) int64 {
-	c.t.Helper()
-
-	ids, _ := json.Marshal(recipeIDs)
-	status, res := c.do("POST", "/mealplan", fmt.Sprintf(`{"name": %q, "recipe_ids": %s}`, name, ids))
+	status, res := c.do("POST", "/mealplan", fmt.Sprintf(`{"name": %q}`, name))
 	if status != 201 {
 		c.t.Fatalf("expected status code 201 creating meal plan, got %d: %s", status, res)
 	}
@@ -101,19 +84,8 @@ func (c testClient) createMealPlan(name string, recipeIDs []int64) int64 {
 }
 
 type mealPlanSummary struct {
-	ID      int64  `json:"id"`
-	Name    string `json:"name"`
-	Recipes []struct {
-		ID int64 `json:"id"`
-	} `json:"recipes"`
-}
-
-func (p mealPlanSummary) recipeIDs() []int64 {
-	ids := []int64{}
-	for _, r := range p.Recipes {
-		ids = append(ids, r.ID)
-	}
-	return ids
+	ID   int64  `json:"id"`
+	Name string `json:"name"`
 }
 
 func decodeMealPlan(t *testing.T, res string) mealPlanSummary {
@@ -163,15 +135,11 @@ func TestMealPlanCRUD(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 	joe := signUp(t, server, "test", "joe")
-	joe.createRecipe("Buttered Carrots")
-	joe.createRecipe("Roast Chicken")
-	joe.createRecipe("Green Salad")
 
 	// create
 	status, res := joe.do("POST", "/mealplan", `{
 		"name": "This week",
-		"notes": "shop on sunday",
-		"recipe_ids": [2, 1]
+		"notes": "shop on sunday"
 	}`)
 	if status != 201 {
 		t.Fatalf("expected status code 201, got %d: %s", status, res)
@@ -180,39 +148,7 @@ func TestMealPlanCRUD(t *testing.T) {
 		"id": 1,
 		"name": "This week",
 		"notes": "shop on sunday",
-		"owner": {"id": 1, "name": "joe"},
-		"recipes": [
-			{
-				"id": 1,
-				"title": "Buttered Carrots",
-				"description": null,
-				"author": {"id": 1, "name": "joe"},
-				"prep_time": null,
-				"cook_time": null,
-				"inactive_time": null,
-				"yield_quantity": 1,
-				"yield_units": "grams",
-				"min_servings": null,
-				"max_servings": null,
-				"ingredients": [],
-				"steps": []
-			},
-			{
-				"id": 2,
-				"title": "Roast Chicken",
-				"description": null,
-				"author": {"id": 1, "name": "joe"},
-				"prep_time": null,
-				"cook_time": null,
-				"inactive_time": null,
-				"yield_quantity": 1,
-				"yield_units": "grams",
-				"min_servings": null,
-				"max_servings": null,
-				"ingredients": [],
-				"steps": []
-			}
-		]
+		"owner": {"id": 1, "name": "joe"}
 	}}`
 	assertJSON(t, expected, res)
 
@@ -228,45 +164,23 @@ func TestMealPlanCRUD(t *testing.T) {
 	if len(list.Data) != 1 || list.Data[0].ID != 1 {
 		t.Fatalf("expected the one meal plan in the list, got %+v", list.Data)
 	}
-	if diff := cmp.Diff([]int64{1, 2}, list.Data[0].recipeIDs()); diff != "" {
-		t.Errorf("listed recipe ids don't match expected (- wanted, + got): %s", diff)
-	}
 
-	// update: rename, clear notes, remove recipe 1 and add recipe 3
-	status, res = joe.do("POST", "/mealplan/1", `{"name": "Next week", "notes": null, "recipe_ids": [2, 3]}`)
+	// update: rename and clear notes
+	status, res = joe.do("POST", "/mealplan/1", `{"name": "Next week", "notes": null}`)
 	if status != 200 {
 		t.Fatalf("expected status code 200, got %d: %s", status, res)
 	}
-	var updated struct {
-		Data struct {
-			Name  string  `json:"name"`
-			Notes *string `json:"notes"`
-		} `json:"data"`
-	}
-	if err := json.Unmarshal([]byte(res), &updated); err != nil {
-		t.Fatalf("expected no error, got %v", err)
-	}
-	if updated.Data.Name != "Next week" || updated.Data.Notes != nil {
-		t.Errorf("expected name %q and no notes, got %q and %v", "Next week", updated.Data.Name, updated.Data.Notes)
-	}
-	if diff := cmp.Diff([]int64{2, 3}, decodeMealPlan(t, res).recipeIDs()); diff != "" {
-		t.Errorf("updated recipe ids don't match expected (- wanted, + got): %s", diff)
-	}
+	updated := `{"data": {
+		"id": 1,
+		"name": "Next week",
+		"notes": null,
+		"owner": {"id": 1, "name": "joe"}
+	}}`
+	assertJSON(t, updated, res)
 
 	// the update persisted
 	_, res = joe.do("GET", "/mealplan/1", "")
-	if diff := cmp.Diff([]int64{2, 3}, decodeMealPlan(t, res).recipeIDs()); diff != "" {
-		t.Errorf("fetched recipe ids don't match expected (- wanted, + got): %s", diff)
-	}
-
-	// update: remove every recipe
-	status, res = joe.do("POST", "/mealplan/1", `{"name": "Next week", "recipe_ids": []}`)
-	if status != 200 {
-		t.Fatalf("expected status code 200, got %d: %s", status, res)
-	}
-	if !strings.Contains(res, `"recipes":[]`) {
-		t.Errorf("expected an empty recipes array, got %s", res)
-	}
+	assertJSON(t, updated, res)
 
 	// delete
 	status, res = joe.do("DELETE", "/mealplan/1", "")
@@ -282,12 +196,6 @@ func TestMealPlanCRUD(t *testing.T) {
 		t.Errorf("expected status code 404 after delete, got %d: %s", status, res)
 	}
 	assertJSON(t, `{"data":null,"errors":[{"error":"Entity not found","details":"meal plan entity with identifier 1 not found"}]}`, res)
-
-	// the recipes themselves are untouched
-	status, _ = joe.do("GET", "/recipe/1", "")
-	if status != 200 {
-		t.Errorf("expected recipe to survive meal plan delete, got status %d", status)
-	}
 }
 
 func TestMealPlanSearchAndPagination(t *testing.T) {
@@ -296,9 +204,9 @@ func TestMealPlanSearchAndPagination(t *testing.T) {
 	joe := signUp(t, server, "test", "joe")
 
 	for i := 1; i <= 5; i++ {
-		joe.createMealPlan(fmt.Sprintf("Week %d", i), []int64{})
+		joe.createMealPlan(fmt.Sprintf("Week %d", i))
 	}
-	joe.createMealPlan("Holiday dinners", []int64{}) // id 6
+	joe.createMealPlan("Holiday dinners") // id 6
 
 	tests := []struct {
 		name        string
@@ -345,9 +253,8 @@ func TestMealPlanOtherUser(t *testing.T) {
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
 	joe := signUp(t, server, "joe", "joe")
 	ann := signUp(t, server, "ann", "ann")
-	joe.createRecipe("Buttered Carrots")
-	planID := joe.createMealPlan("Joe's week", []int64{1})
-	ann.createMealPlan("Ann's week", []int64{1})
+	planID := joe.createMealPlan("Joe's week")
+	ann.createMealPlan("Ann's week")
 
 	notFound := `{"data":null,"errors":[{"error":"Entity not found","details":"meal plan entity with identifier 1 not found"}]}`
 	path := fmt.Sprintf("/mealplan/%d", planID)
@@ -356,7 +263,7 @@ func TestMealPlanOtherUser(t *testing.T) {
 		body   string
 	}{
 		{"GET", ""},
-		{"POST", `{"name": "Ann's now", "recipe_ids": []}`},
+		{"POST", `{"name": "Ann's now"}`},
 		{"DELETE", ""},
 	} {
 		t.Run(tt.method, func(t *testing.T) {
@@ -386,9 +293,6 @@ func TestMealPlanOtherUser(t *testing.T) {
 	if plan.Name != "Joe's week" {
 		t.Errorf("expected joe's plan to keep its name, got %q", plan.Name)
 	}
-	if diff := cmp.Diff([]int64{1}, plan.recipeIDs()); diff != "" {
-		t.Errorf("recipe ids don't match expected (- wanted, + got): %s", diff)
-	}
 }
 
 func TestMealPlanRequiresAuth(t *testing.T) {
@@ -412,30 +316,5 @@ func TestMealPlanRequiresAuth(t *testing.T) {
 				t.Errorf("expected status code 401, got %d: %s", status, res)
 			}
 		})
-	}
-}
-
-func TestMealPlanDeletedRecipeIsRemoved(t *testing.T) {
-	ctx := context.Background()
-	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
-	joe := signUp(t, server, "test", "joe")
-	joe.createRecipe("Buttered Carrots")
-	joe.createRecipe("Roast Chicken")
-	first := joe.createMealPlan("Week 1", []int64{1, 2})
-	second := joe.createMealPlan("Week 2", []int64{1})
-
-	status, res := joe.do("DELETE", "/recipe/1", "")
-	if status != 200 {
-		t.Fatalf("expected status code 200 deleting recipe, got %d: %s", status, res)
-	}
-
-	for planID, expected := range map[int64][]int64{first: {2}, second: {}} {
-		status, res := joe.do("GET", fmt.Sprintf("/mealplan/%d", planID), "")
-		if status != 200 {
-			t.Fatalf("expected status code 200, got %d: %s", status, res)
-		}
-		if diff := cmp.Diff(expected, decodeMealPlan(t, res).recipeIDs()); diff != "" {
-			t.Errorf("plan %d recipe ids don't match expected (- wanted, + got): %s", planID, diff)
-		}
 	}
 }
