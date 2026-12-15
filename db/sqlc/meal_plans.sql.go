@@ -11,6 +11,41 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addMealPlanRecipe = `-- name: AddMealPlanRecipe :exec
+INSERT INTO meal_plan_recipe (meal_plan, recipe)
+VALUES ($1, $2)
+ON CONFLICT DO NOTHING
+`
+
+type AddMealPlanRecipeParams struct {
+	MealPlan int64
+	Recipe   int64
+}
+
+func (q *Queries) AddMealPlanRecipe(ctx context.Context, arg AddMealPlanRecipeParams) error {
+	_, err := q.db.Exec(ctx, addMealPlanRecipe, arg.MealPlan, arg.Recipe)
+	return err
+}
+
+const countMealPlanRecipes = `-- name: CountMealPlanRecipes :one
+SELECT COUNT(1)
+FROM recipe AS r
+JOIN meal_plan_recipe mpr ON mpr.recipe = r.id AND mpr.meal_plan = $1
+WHERE $2::text = '' OR r.search_vector @@ websearch_to_tsquery('english', $2::text)
+`
+
+type CountMealPlanRecipesParams struct {
+	MealPlan    int64
+	SearchQuery string
+}
+
+func (q *Queries) CountMealPlanRecipes(ctx context.Context, arg CountMealPlanRecipesParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countMealPlanRecipes, arg.MealPlan, arg.SearchQuery)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countMealPlansByOwner = `-- name: CountMealPlansByOwner :one
 SELECT COUNT(1)
 FROM meal_plan AS mp
@@ -38,6 +73,24 @@ WHERE id = $1
 func (q *Queries) DeleteMealPlan(ctx context.Context, id int64) error {
 	_, err := q.db.Exec(ctx, deleteMealPlan, id)
 	return err
+}
+
+const deleteMealPlanRecipe = `-- name: DeleteMealPlanRecipe :execrows
+DELETE FROM meal_plan_recipe
+WHERE meal_plan = $1 AND recipe = $2
+`
+
+type DeleteMealPlanRecipeParams struct {
+	MealPlan int64
+	Recipe   int64
+}
+
+func (q *Queries) DeleteMealPlanRecipe(ctx context.Context, arg DeleteMealPlanRecipeParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteMealPlanRecipe, arg.MealPlan, arg.Recipe)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getMealPlan = `-- name: GetMealPlan :one
@@ -69,6 +122,94 @@ func (q *Queries) GetMealPlan(ctx context.Context, id int64) (GetMealPlanRow, er
 		&i.AppUser.Name,
 	)
 	return i, err
+}
+
+const getMealPlanRecipes = `-- name: GetMealPlanRecipes :many
+SELECT
+    r.id as id,
+    r.title as title,
+    r.description as description,
+    au.id, au.name,
+    EXTRACT(EPOCH FROM r.prep_time)::bigint_nullable as prep_time,
+    EXTRACT(EPOCH FROM r.cook_time)::bigint_nullable as cook_time,
+    EXTRACT(EPOCH FROM r.inactive_time)::bigint_nullable as inactive_time,
+    r.yield_quantity as yield_quantity,
+    ru.id, ru.name,
+    r.min_servings as min_servings,
+    r.max_servings as max_servings
+FROM
+    recipe AS r
+    JOIN meal_plan_recipe mpr ON mpr.recipe = r.id AND mpr.meal_plan = $1
+    JOIN app_user au ON r.author = au.id
+    JOIN unit ru ON r.yield_units = ru.id
+WHERE $2::text = '' OR r.search_vector @@ websearch_to_tsquery('english', $2::text)
+ORDER BY
+    CASE WHEN $2::text = '' THEN 0
+    ELSE ts_rank(r.search_vector, websearch_to_tsquery('english', $2::text))
+    END DESC,
+    mpr.added_at ASC,
+    r.id ASC
+LIMIT $4::bigint OFFSET $3::bigint
+`
+
+type GetMealPlanRecipesParams struct {
+	MealPlan    int64
+	SearchQuery string
+	Offset      int64
+	Limit       int64
+}
+
+type GetMealPlanRecipesRow struct {
+	ID            int64
+	Title         string
+	Description   pgtype.Text
+	AppUser       AppUser
+	PrepTime      pgtype.Numeric
+	CookTime      pgtype.Numeric
+	InactiveTime  pgtype.Numeric
+	YieldQuantity float64
+	Unit          Unit
+	MinServings   pgtype.Int4
+	MaxServings   pgtype.Int4
+}
+
+func (q *Queries) GetMealPlanRecipes(ctx context.Context, arg GetMealPlanRecipesParams) ([]GetMealPlanRecipesRow, error) {
+	rows, err := q.db.Query(ctx, getMealPlanRecipes,
+		arg.MealPlan,
+		arg.SearchQuery,
+		arg.Offset,
+		arg.Limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetMealPlanRecipesRow
+	for rows.Next() {
+		var i GetMealPlanRecipesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Description,
+			&i.AppUser.ID,
+			&i.AppUser.Name,
+			&i.PrepTime,
+			&i.CookTime,
+			&i.InactiveTime,
+			&i.YieldQuantity,
+			&i.Unit.ID,
+			&i.Unit.Name,
+			&i.MinServings,
+			&i.MaxServings,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const getMealPlansByOwner = `-- name: GetMealPlansByOwner :many

@@ -203,3 +203,108 @@ func (h MealPlanHandler) HandleDeleteMealPlan(w http.ResponseWriter, r *http.Req
 
 	return writeJSON(w, http.StatusOK, APIResponse[GetMealPlan]{Data: convertToGetMealPlan(*deleted)})
 }
+
+// AddMealPlanRecipe is the request body for adding a recipe to a meal plan.
+type AddMealPlanRecipe struct {
+	RecipeID int64 `json:"recipe_id"`
+}
+
+func parseMealPlanRecipeID(r *http.Request) (int64, error) {
+	id, err := strconv.ParseInt(r.PathValue("recipe_id"), 10, 64)
+	if err != nil {
+		return 0, &PathValueParseError{Path: "/mealplan/{id}/recipe/{recipe_id}", Err: err}
+	}
+	return id, nil
+}
+
+// ownedMealPlanID parses the plan id from the path and checks that the plan
+// belongs to the authenticated user.
+func (h MealPlanHandler) ownedMealPlanID(r *http.Request) (int64, error) {
+	authUser, err := extractAuthUser(r)
+	if err != nil {
+		return 0, fmt.Errorf("auth user is missing for handler requiring auth: %w", err)
+	}
+
+	id, err := parseMealPlanID(r)
+	if err != nil {
+		return 0, err
+	}
+
+	if _, err := h.getOwnedMealPlan(r.Context(), id, authUser.User); err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
+func (h MealPlanHandler) HandleGetMealPlanRecipes(w http.ResponseWriter, r *http.Request) error {
+	planID, err := h.ownedMealPlanID(r)
+	if err != nil {
+		return err
+	}
+
+	page, size, err := parsePagination(r)
+	if err != nil {
+		return err
+	}
+	search := r.URL.Query().Get("search")
+
+	count, err := h.mealPlanService.CountRecipes(r.Context(), planID, search)
+	if err != nil {
+		return fmt.Errorf("failed to get meal plan recipe count: %w", err)
+	}
+	recipes, err := h.mealPlanService.GetRecipes(r.Context(), planID, page, size, search)
+	if err != nil {
+		return fmt.Errorf("failed to get meal plan recipes: %w", err)
+	}
+
+	getRecipes := make([]GetRecipe, 0, len(recipes))
+	for _, rec := range recipes {
+		getRecipes = append(getRecipes, convertToGetRecipe(rec))
+	}
+	return writeJSON(
+		w,
+		http.StatusOK,
+		APIResponse[[]GetRecipe]{
+			Data: getRecipes,
+			Meta: newResponseMeta(page, size, count),
+		},
+	)
+}
+
+func (h MealPlanHandler) HandleAddMealPlanRecipe(w http.ResponseWriter, r *http.Request) error {
+	planID, err := h.ownedMealPlanID(r)
+	if err != nil {
+		return err
+	}
+
+	var body AddMealPlanRecipe
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		return errors.Join(ErrRequestBodyDecode, err)
+	}
+
+	added, err := h.mealPlanService.AddRecipe(r.Context(), planID, body.RecipeID)
+	if err != nil {
+		return fmt.Errorf("failed to add recipe to meal plan: %w", err)
+	}
+
+	return writeJSON(w, http.StatusOK, APIResponse[GetRecipe]{Data: convertToGetRecipe(*added)})
+}
+
+func (h MealPlanHandler) HandleRemoveMealPlanRecipe(w http.ResponseWriter, r *http.Request) error {
+	planID, err := h.ownedMealPlanID(r)
+	if err != nil {
+		return err
+	}
+
+	recipeID, err := parseMealPlanRecipeID(r)
+	if err != nil {
+		return err
+	}
+
+	removed, err := h.mealPlanService.RemoveRecipe(r.Context(), planID, recipeID)
+	if err != nil {
+		return fmt.Errorf("failed to remove recipe from meal plan: %w", err)
+	}
+
+	return writeJSON(w, http.StatusOK, APIResponse[GetRecipe]{Data: convertToGetRecipe(*removed)})
+}
