@@ -11,6 +11,7 @@ import CreateRecipePage from "./components/recipe/CreateRecipePage";
 import EditRecipePage from "./components/recipe/EditRecipePage";
 import Navbar from "./components/navigation/Navbar";
 import Signout from "./components/user/Signout";
+import CreateMealPlanPage from "./components/mealplan/CreateMealPlanPage";
 
 function App() {
   return (
@@ -50,6 +51,16 @@ function App() {
               element={
                 <RequireAuth>
                   <EditRecipePage />
+                </RequireAuth>
+              }
+            />
+          </Route>
+          <Route path="mealplans">
+            <Route
+              path="create"
+              element={
+                <RequireAuth>
+                  <CreateMealPlanPage />
                 </RequireAuth>
               }
             />

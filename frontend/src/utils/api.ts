@@ -82,6 +82,19 @@ export interface MutateRecipeRequest {
   steps: Array<MutateStepRequest>;
 }
 
+export interface GetMealPlanResponse {
+  id: number;
+  name: string;
+  notes?: string;
+  owner: GetUserResponse;
+}
+
+export interface MutateMealPlanRequest {
+  id?: number;
+  name: string;
+  notes?: string;
+}
+
 export interface GetUnitResponse {
   name: string;
 }
@@ -242,6 +255,16 @@ class ApiClient {
       .post<
         ApiResponse<GetRecipeResponse>
       >(`/recipe/${updateRecipeRequest.id!}`, updateRecipeRequest)
+      .then((response) => response.data.data);
+  }
+
+  async createMealPlan(
+    createMealPlanRequest: MutateMealPlanRequest,
+  ): Promise<GetMealPlanResponse> {
+    return this.client
+      .post<
+        ApiResponse<GetMealPlanResponse>
+      >("/mealplan", createMealPlanRequest)
       .then((response) => response.data.data);
   }
 
