@@ -39,6 +39,9 @@ func NewRouter(userService user.Service, authService auth.Service, recipeService
 	mux.Handle("GET /mealplan/{id}", validateAuth(HandleErrors(mealPlanHandler.HandleGetMealPlan)))
 	mux.Handle("POST /mealplan/{id}", validateAuth(HandleErrors(mealPlanHandler.HandleUpdateMealPlan)))
 	mux.Handle("DELETE /mealplan/{id}", validateAuth(HandleErrors(mealPlanHandler.HandleDeleteMealPlan)))
+	mux.Handle("GET /mealplan/{id}/recipe", validateAuth(HandleErrors(mealPlanHandler.HandleGetMealPlanRecipes)))
+	mux.Handle("POST /mealplan/{id}/recipe", validateAuth(HandleErrors(mealPlanHandler.HandleAddMealPlanRecipe)))
+	mux.Handle("DELETE /mealplan/{id}/recipe/{recipe_id}", validateAuth(HandleErrors(mealPlanHandler.HandleRemoveMealPlanRecipe)))
 
 	c := cors.New(cors.Options{
 		AllowedOrigins:   []string{apiDomain},

@@ -5,10 +5,15 @@ import (
 	"strings"
 
 	"github.com/mthstanley/stockpot/internal/core"
+	"github.com/mthstanley/stockpot/internal/core/recipe"
 	"github.com/mthstanley/stockpot/internal/core/user"
 )
 
 const EntityType = "meal plan"
+
+// RecipeEntityType names a recipe's membership in a plan, which is reported
+// as not found when the recipe isn't in the plan.
+const RecipeEntityType = "meal plan recipe"
 
 type MealPlan struct {
 	ID    *int64
@@ -32,6 +37,10 @@ type Repository interface {
 	Create(ctx context.Context, plan MealPlan) (*MealPlan, error)
 	Update(ctx context.Context, plan MealPlan) (*MealPlan, error)
 	DeleteByID(ctx context.Context, id int64) (*MealPlan, error)
+	GetRecipes(ctx context.Context, planID int64, page int32, size int32, search string) ([]recipe.Recipe, error)
+	CountRecipes(ctx context.Context, planID int64, search string) (int64, error)
+	AddRecipe(ctx context.Context, planID int64, recipeID int64) error
+	RemoveRecipe(ctx context.Context, planID int64, recipeID int64) error
 }
 
 type Service interface {
@@ -41,14 +50,19 @@ type Service interface {
 	Create(ctx context.Context, plan MealPlan) (*MealPlan, error)
 	Update(ctx context.Context, plan MealPlan) (*MealPlan, error)
 	DeleteByID(ctx context.Context, id int64) (*MealPlan, error)
+	GetRecipes(ctx context.Context, planID int64, page int32, size int32, search string) ([]recipe.Recipe, error)
+	CountRecipes(ctx context.Context, planID int64, search string) (int64, error)
+	AddRecipe(ctx context.Context, planID int64, recipeID int64) (*recipe.Recipe, error)
+	RemoveRecipe(ctx context.Context, planID int64, recipeID int64) (*recipe.Recipe, error)
 }
 
 type DefaultService struct {
-	repo Repository
+	repo          Repository
+	recipeService recipe.Service
 }
 
-func NewDefaultService(repo Repository) *DefaultService {
-	return &DefaultService{repo}
+func NewDefaultService(repo Repository, recipeService recipe.Service) *DefaultService {
+	return &DefaultService{repo, recipeService}
 }
 
 func (s DefaultService) GetByOwner(ctx context.Context, ownerID int64, page int32, size int32, search string) ([]MealPlan, error) {
@@ -79,4 +93,38 @@ func (s DefaultService) Update(ctx context.Context, plan MealPlan) (*MealPlan, e
 
 func (s DefaultService) DeleteByID(ctx context.Context, id int64) (*MealPlan, error) {
 	return s.repo.DeleteByID(ctx, id)
+}
+
+func (s DefaultService) GetRecipes(ctx context.Context, planID int64, page int32, size int32, search string) ([]recipe.Recipe, error) {
+	return s.repo.GetRecipes(ctx, planID, page, size, search)
+}
+
+func (s DefaultService) CountRecipes(ctx context.Context, planID int64, search string) (int64, error) {
+	return s.repo.CountRecipes(ctx, planID, search)
+}
+
+// AddRecipe adds an existing recipe to a plan and returns it. Adding a recipe
+// that is already in the plan does nothing.
+func (s DefaultService) AddRecipe(ctx context.Context, planID int64, recipeID int64) (*recipe.Recipe, error) {
+	rec, err := s.recipeService.GetByID(ctx, recipeID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.repo.AddRecipe(ctx, planID, recipeID); err != nil {
+		return nil, err
+	}
+	return rec, nil
+}
+
+// RemoveRecipe removes a recipe from a plan and returns it. A recipe that
+// isn't in the plan is reported as not found.
+func (s DefaultService) RemoveRecipe(ctx context.Context, planID int64, recipeID int64) (*recipe.Recipe, error) {
+	rec, err := s.recipeService.GetByID(ctx, recipeID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.repo.RemoveRecipe(ctx, planID, recipeID); err != nil {
+		return nil, err
+	}
+	return rec, nil
 }

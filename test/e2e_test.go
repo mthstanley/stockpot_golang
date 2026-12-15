@@ -93,7 +93,7 @@ func setupHTTPServer(ctx context.Context, t *testing.T, config serverConfig) *ht
 	recipeRepo := postgres.NewRecipeRepository(db)
 	recipeService := recipe.NewDefaultService(recipeRepo)
 	mealPlanRepo := postgres.NewMealPlanRepository(db)
-	mealPlanService := mealplan.NewDefaultService(mealPlanRepo)
+	mealPlanService := mealplan.NewDefaultService(mealPlanRepo, recipeService)
 
 	router := stockpothttp.NewRouter(userService, authService, recipeService, mealPlanService, "localhost", config.disableUserSignup)
 	server := httptest.NewServer(*router)
