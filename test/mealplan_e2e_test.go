@@ -331,6 +331,46 @@ func TestMealPlanNameRequired(t *testing.T) {
 	}
 }
 
+func TestMealPlanNameUniquePerOwner(t *testing.T) {
+	ctx := context.Background()
+	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
+	joe := signUp(t, server, "joe", "joe")
+	ann := signUp(t, server, "ann", "ann")
+	joe.createMealPlan("This week")
+	nextWeek := joe.createMealPlan("Next week")
+
+	conflict := `{"data":null,"errors":[{"error":"Entity conflict","details":"meal plan with name \"This week\" already exists"}]}`
+
+	// joe can't create a second plan with the same name
+	status, res := joe.do("POST", "/mealplan", `{"name": "This week"}`)
+	if status != 409 {
+		t.Errorf("expected status code 409, got %d: %s", status, res)
+	}
+	assertJSON(t, conflict, res)
+
+	// or rename another plan to it
+	path := fmt.Sprintf("/mealplan/%d", nextWeek)
+	status, res = joe.do("POST", path, `{"name": "This week"}`)
+	if status != 409 {
+		t.Errorf("expected status code 409, got %d: %s", status, res)
+	}
+	assertJSON(t, conflict, res)
+
+	// saving a plan under its own name is fine
+	status, res = joe.do("POST", path, `{"name": "Next week", "notes": "busy"}`)
+	if status != 200 {
+		t.Errorf("expected status code 200, got %d: %s", status, res)
+	}
+
+	// another user can use the same name
+	ann.createMealPlan("This week")
+
+	list := joe.listMealPlans("")
+	if list.Meta.Items != 2 {
+		t.Errorf("expected joe to still have 2 plans, got %d", list.Meta.Items)
+	}
+}
+
 func TestMealPlanRequiresAuth(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})

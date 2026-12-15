@@ -103,6 +103,12 @@ func HandleErrors(next HandlerFuncWithError) http.Handler {
 				Error:   "Invalid entity",
 				Details: inverr.Error(),
 			}
+		} else if conflerr, ok := errors.AsType[*core.EntityConflict](err); ok {
+			status = http.StatusConflict
+			errResponse = ErrorResponse{
+				Error:   "Entity conflict",
+				Details: conflerr.Error(),
+			}
 		} else if enterr, ok := errors.AsType[*core.EntityNotFound](err); ok {
 			status = http.StatusNotFound
 			errResponse = ErrorResponse{

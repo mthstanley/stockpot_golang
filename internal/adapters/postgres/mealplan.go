@@ -7,6 +7,7 @@ import (
 	"strconv"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 	db "github.com/mthstanley/stockpot/db/sqlc"
 	"github.com/mthstanley/stockpot/internal/core"
@@ -23,6 +24,20 @@ func NewMealPlanRepository(db *pgxpool.Pool) *MealPlanRepository {
 
 func mealPlanNotFound(id int64, err error) error {
 	return &core.EntityNotFound{Type: mealplan.EntityType, Ident: strconv.FormatInt(id, 10), Err: err}
+}
+
+// uniqueViolation is the Postgres error code for a broken unique constraint.
+const uniqueViolation = "23505"
+
+// mealPlanNameConflict reports a plan name the owner already uses when err is
+// a violation of the meal_plan (owner, name) unique constraint. Otherwise it
+// returns nil.
+func mealPlanNameConflict(name string, err error) error {
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+	if !ok || pgErr.Code != uniqueViolation || pgErr.ConstraintName != "meal_plan_owner_name_key" {
+		return nil
+	}
+	return &core.EntityConflict{Type: mealplan.EntityType, Field: "name", Value: name, Err: err}
 }
 
 func (r MealPlanRepository) CountByOwner(ctx context.Context, ownerID int64, search string) (int64, error) {
@@ -86,6 +101,9 @@ func (r MealPlanRepository) Create(ctx context.Context, plan mealplan.MealPlan) 
 		Owner: *plan.Owner.ID,
 	})
 	if err != nil {
+		if conflict := mealPlanNameConflict(plan.Name, err); conflict != nil {
+			return nil, conflict
+		}
 		return nil, fmt.Errorf("failed to insert meal plan: %w", err)
 	}
 	return r.GetByID(ctx, created.ID)
@@ -102,6 +120,9 @@ func (r MealPlanRepository) Update(ctx context.Context, plan mealplan.MealPlan) 
 	if err != nil {
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil, mealPlanNotFound(*plan.ID, err)
+		}
+		if conflict := mealPlanNameConflict(plan.Name, err); conflict != nil {
+			return nil, conflict
 		}
 		return nil, fmt.Errorf("failed to update meal plan: %w", err)
 	}

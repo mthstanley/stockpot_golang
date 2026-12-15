@@ -27,3 +27,20 @@ type InvalidEntity struct {
 func (e *InvalidEntity) Error() string {
 	return fmt.Sprintf("invalid %s: %s %s", e.Type, e.Field, e.Reason)
 }
+
+// EntityConflict reports an entity that can't be saved because another one
+// already holds a value that must be unique.
+type EntityConflict struct {
+	Type  string
+	Field string
+	Value string
+	Err   error
+}
+
+func (e *EntityConflict) Error() string {
+	return fmt.Sprintf("%s with %s %q already exists", e.Type, e.Field, e.Value)
+}
+
+func (e *EntityConflict) Unwrap() error {
+	return e.Err
+}
