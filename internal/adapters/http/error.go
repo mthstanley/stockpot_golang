@@ -97,6 +97,12 @@ func HandleErrors(next HandlerFuncWithError) http.Handler {
 			}
 		} else if errors.Is(err, ErrRequestBodyDecode) {
 			status, errResponse = handleRequestBodyDecodeError(err)
+		} else if inverr, ok := errors.AsType[*core.InvalidEntity](err); ok {
+			status = http.StatusBadRequest
+			errResponse = ErrorResponse{
+				Error:   "Invalid entity",
+				Details: inverr.Error(),
+			}
 		} else if enterr, ok := errors.AsType[*core.EntityNotFound](err); ok {
 			status = http.StatusNotFound
 			errResponse = ErrorResponse{

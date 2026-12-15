@@ -295,6 +295,42 @@ func TestMealPlanOtherUser(t *testing.T) {
 	}
 }
 
+func TestMealPlanNameRequired(t *testing.T) {
+	ctx := context.Background()
+	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})
+	joe := signUp(t, server, "test", "joe")
+	planID := joe.createMealPlan("This week")
+	path := fmt.Sprintf("/mealplan/%d", planID)
+
+	invalid := `{"data":null,"errors":[{"error":"Invalid entity","details":"invalid meal plan: name must not be empty"}]}`
+	for _, tt := range []struct {
+		name   string
+		method string
+		path   string
+		body   string
+	}{
+		{"create without name", "POST", "/mealplan", `{"notes": "shop on sunday"}`},
+		{"create with empty name", "POST", "/mealplan", `{"name": ""}`},
+		{"create with blank name", "POST", "/mealplan", `{"name": "   "}`},
+		{"update with empty name", "POST", path, `{"name": ""}`},
+		{"update with blank name", "POST", path, `{"name": " \t "}`},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			status, res := joe.do(tt.method, tt.path, tt.body)
+			if status != 400 {
+				t.Errorf("expected status code 400, got %d: %s", status, res)
+			}
+			assertJSON(t, invalid, res)
+		})
+	}
+
+	// nothing was created and the plan kept its name
+	list := joe.listMealPlans("")
+	if len(list.Data) != 1 || list.Data[0].Name != "This week" {
+		t.Errorf("expected only the original plan, unchanged, got %+v", list.Data)
+	}
+}
+
 func TestMealPlanRequiresAuth(t *testing.T) {
 	ctx := context.Background()
 	server := setupHTTPServer(ctx, t, serverConfig{disableUserSignup: false})

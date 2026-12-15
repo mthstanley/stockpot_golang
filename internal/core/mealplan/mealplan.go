@@ -2,7 +2,9 @@ package mealplan
 
 import (
 	"context"
+	"strings"
 
+	"github.com/mthstanley/stockpot/internal/core"
 	"github.com/mthstanley/stockpot/internal/core/user"
 )
 
@@ -13,6 +15,14 @@ type MealPlan struct {
 	Name  string
 	Notes *string
 	Owner user.User
+}
+
+// Validate checks the plan's own rules: its name must not be blank.
+func (p MealPlan) Validate() error {
+	if strings.TrimSpace(p.Name) == "" {
+		return &core.InvalidEntity{Type: EntityType, Field: "name", Reason: "must not be empty"}
+	}
+	return nil
 }
 
 type Repository interface {
@@ -54,10 +64,16 @@ func (s DefaultService) GetByID(ctx context.Context, id int64) (*MealPlan, error
 }
 
 func (s DefaultService) Create(ctx context.Context, plan MealPlan) (*MealPlan, error) {
+	if err := plan.Validate(); err != nil {
+		return nil, err
+	}
 	return s.repo.Create(ctx, plan)
 }
 
 func (s DefaultService) Update(ctx context.Context, plan MealPlan) (*MealPlan, error) {
+	if err := plan.Validate(); err != nil {
+		return nil, err
+	}
 	return s.repo.Update(ctx, plan)
 }
 
