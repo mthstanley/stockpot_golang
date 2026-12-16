@@ -272,6 +272,12 @@ class ApiClient {
       .then((response) => response.data);
   }
 
+  async getMealPlan(id: number): Promise<GetMealPlanResponse> {
+    return this.client
+      .get<ApiResponse<GetMealPlanResponse>>(`/mealplan/${id}`)
+      .then((response) => response.data.data);
+  }
+
   async createMealPlan(
     createMealPlanRequest: MutateMealPlanRequest,
   ): Promise<GetMealPlanResponse> {
@@ -279,6 +285,17 @@ class ApiClient {
       .post<
         ApiResponse<GetMealPlanResponse>
       >("/mealplan", createMealPlanRequest)
+      .then((response) => response.data.data);
+  }
+
+  async updateMealPlan(
+    id: number,
+    updateMealPlanRequest: MutateMealPlanRequest,
+  ): Promise<GetMealPlanResponse> {
+    return this.client
+      .post<
+        ApiResponse<GetMealPlanResponse>
+      >(`/mealplan/${id}`, updateMealPlanRequest)
       .then((response) => response.data.data);
   }
 

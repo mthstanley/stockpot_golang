@@ -13,6 +13,7 @@ import Navbar from "./components/navigation/Navbar";
 import Signout from "./components/user/Signout";
 import CreateMealPlanPage from "./components/mealplan/CreateMealPlanPage";
 import MealPlansPage from "./components/mealplan/MealPlansPage";
+import EditMealPlanPage from "./components/mealplan/EditMealPlanPage";
 
 function App() {
   return (
@@ -63,6 +64,14 @@ function App() {
               element={
                 <RequireAuth>
                   <CreateMealPlanPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path=":id/edit"
+              element={
+                <RequireAuth>
+                  <EditMealPlanPage />
                 </RequireAuth>
               }
             />

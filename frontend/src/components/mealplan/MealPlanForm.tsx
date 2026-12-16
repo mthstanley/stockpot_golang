@@ -1,25 +1,36 @@
 import { useForm } from "react-hook-form";
 import { Link, useNavigate } from "react-router";
-import { apiClient, MutateMealPlanRequest } from "../../utils/api";
+import {
+  apiClient,
+  GetMealPlanResponse,
+  MutateMealPlanRequest,
+} from "../../utils/api";
 import { setEmptyOrStr, stripEmpty } from "../../utils/form";
 
-const MealPlanForm = () => {
+const MealPlanForm = ({ mealPlan }: { mealPlan?: GetMealPlanResponse }) => {
   const navigate = useNavigate();
   const {
     register,
     handleSubmit,
     formState: { isSubmitting },
-  } = useForm<MutateMealPlanRequest>();
+  } = useForm<MutateMealPlanRequest>({
+    defaultValues: mealPlan && {
+      name: mealPlan.name,
+      notes: mealPlan.notes ?? "",
+    },
+  });
 
-  const onSubmit = handleSubmit((mealPlan: MutateMealPlanRequest) =>
-    apiClient
-      .createMealPlan(stripEmpty(mealPlan))
-      .then((created) => navigate(`/mealplans/${created.id}`)),
-  );
+  const onSubmit = handleSubmit((request: MutateMealPlanRequest) => {
+    const body = stripEmpty(request);
+    const response = mealPlan
+      ? apiClient.updateMealPlan(mealPlan.id, body)
+      : apiClient.createMealPlan(body);
+    return response.then((saved) => navigate(`/mealplans/${saved.id}`));
+  });
 
   return (
     <form onSubmit={onSubmit} className="meal-plan-form">
-      <h1>New meal plan</h1>
+      <h1>{mealPlan ? "Edit meal plan" : "New meal plan"}</h1>
 
       <div className="field">
         <label htmlFor="name">Name</label>
@@ -38,9 +49,11 @@ const MealPlanForm = () => {
       </div>
 
       <div className="actions">
-        <Link to="/mealplans">Cancel</Link>
+        <Link to={mealPlan ? `/mealplans/${mealPlan.id}` : "/mealplans"}>
+          Cancel
+        </Link>
         <button type="submit" className="primary" disabled={isSubmitting}>
-          Create meal plan
+          {mealPlan ? "Save changes" : "Create meal plan"}
         </button>
       </div>
     </form>
