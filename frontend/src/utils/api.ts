@@ -258,6 +258,20 @@ class ApiClient {
       .then((response) => response.data.data);
   }
 
+  async getMealPlans({
+    page = 1,
+    size = 10,
+    search,
+  }: { page?: number; size?: number; search?: string | null } = {}): Promise<
+    ApiResponse<GetMealPlanResponse[]>
+  > {
+    return this.client
+      .get<ApiResponse<GetMealPlanResponse[]>>("/mealplan", {
+        params: { page, size, search },
+      })
+      .then((response) => response.data);
+  }
+
   async createMealPlan(
     createMealPlanRequest: MutateMealPlanRequest,
   ): Promise<GetMealPlanResponse> {

@@ -305,12 +305,14 @@ main {
   }
 }
 
-.recipe-card {
+.card {
   .title {
     margin: 0;
     padding-bottom: 0.75em;
   }
+}
 
+.recipe-card {
   dl {
     margin: 0;
     display: grid;

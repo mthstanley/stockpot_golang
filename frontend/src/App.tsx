@@ -12,6 +12,7 @@ import EditRecipePage from "./components/recipe/EditRecipePage";
 import Navbar from "./components/navigation/Navbar";
 import Signout from "./components/user/Signout";
 import CreateMealPlanPage from "./components/mealplan/CreateMealPlanPage";
+import MealPlansPage from "./components/mealplan/MealPlansPage";
 
 function App() {
   return (
@@ -56,6 +57,7 @@ function App() {
             />
           </Route>
           <Route path="mealplans">
+            <Route index element={<MealPlansPage />} />
             <Route
               path="create"
               element={
