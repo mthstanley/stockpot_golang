@@ -58,7 +58,14 @@ function App() {
             />
           </Route>
           <Route path="mealplans">
-            <Route index element={<MealPlansPage />} />
+            <Route
+              index
+              element={
+                <RequireAuth>
+                  <MealPlansPage />
+                </RequireAuth>
+              }
+            />
             <Route
               path="create"
               element={

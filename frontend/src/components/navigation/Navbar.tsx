@@ -48,9 +48,11 @@ const Navbar = () => {
             <li>
               <NavLink to="recipes">Recipes</NavLink>
             </li>
-            <li>
-              <NavLink to="mealplans">Meal Plans</NavLink>
-            </li>
+            {auth.user && (
+              <li>
+                <NavLink to="mealplans">Meal Plans</NavLink>
+              </li>
+            )}
             {auth.user ? (
               <>
                 <li>
