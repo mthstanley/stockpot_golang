@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, useSearchParams } from "react-router";
 
 export interface PaginationProps {
@@ -8,13 +9,26 @@ export interface PaginationProps {
 }
 
 const Pagination = ({ page, size, pages, items }: PaginationProps) => {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const getUpdatedSearchString = (key: string, value: string) => {
     const currentParams = new URLSearchParams(searchParams);
     currentParams.set(key, value);
     return currentParams.toString();
   };
+
+  useEffect(() => {
+    // redirect to the last page if the requested page is past the end
+    if (pages > 0 && page > pages) {
+      setSearchParams(
+        (params) => {
+          params.set("page", `${pages}`);
+          return params;
+        },
+        { replace: true },
+      );
+    }
+  }, [page, pages, setSearchParams]);
 
   return (
     <div className="pagination">

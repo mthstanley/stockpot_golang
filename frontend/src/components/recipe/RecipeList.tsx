@@ -11,7 +11,7 @@ const RecipeList = () => {
     return isNaN(value) ? def : value;
   };
 
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const page = getQueryInt("page", 1);
   const size = getQueryInt("size", 10);
   const search = searchParams.get("search");
@@ -22,25 +22,10 @@ const RecipeList = () => {
   useEffect(() => {
     const fetchData = async () => {
       const response = await apiClient.getRecipes({ page, size, search });
-      // redirect to the last page if the requested page is past the end
-      if (
-        response.meta &&
-        response.meta.pages > 0 &&
-        page > response.meta.pages
-      ) {
-        setSearchParams(
-          (params) => {
-            params.set("page", `${response.meta?.pages}`);
-            return params;
-          },
-          { replace: true },
-        );
-        return;
-      }
       setData(response);
     };
     fetchData();
-  }, [page, size, search, setSearchParams]);
+  }, [page, size, search]);
 
   return (
     data &&
