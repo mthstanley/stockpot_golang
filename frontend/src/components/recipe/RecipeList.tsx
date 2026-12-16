@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { apiClient, ApiResponse, GetRecipeResponse } from "../../utils/api";
 import RecipeCard from "./RecipeCard";
 import { useSearchParams } from "react-router";
-import Pagination from "../navigation/Pagination";
+import CardGrid from "../card/CardGrid";
 
 const RecipeList = () => {
   const getQueryInt = (key: string, def: number) => {
@@ -43,16 +43,16 @@ const RecipeList = () => {
   }, [page, size, search, setSearchParams]);
 
   return (
-    <>
-      <ul className="recipe-list">
-        {(data?.data ?? []).map((recipe: GetRecipeResponse, i: number) => (
-          <li key={i}>
-            <RecipeCard recipe={recipe} headingLevel="h2" />
-          </li>
-        ))}
-      </ul>
-      {data?.meta && <Pagination {...data.meta} />}
-    </>
+    data &&
+    data.meta && (
+      <CardGrid
+        items={data.data}
+        renderItem={(recipe: GetRecipeResponse) => (
+          <RecipeCard recipe={recipe} headingLevel="h2" />
+        )}
+        pagination={data.meta}
+      />
+    )
   );
 };
 

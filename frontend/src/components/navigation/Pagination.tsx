@@ -1,16 +1,13 @@
 import { Link, useSearchParams } from "react-router";
 
-const Pagination = ({
-  page,
-  size,
-  pages,
-  items,
-}: {
+export interface PaginationProps {
   page: number;
   size: number;
   pages: number;
   items: number;
-}) => {
+}
+
+const Pagination = ({ page, size, pages, items }: PaginationProps) => {
   const [searchParams] = useSearchParams();
 
   const getUpdatedSearchString = (key: string, value: string) => {

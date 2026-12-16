@@ -14,7 +14,7 @@ const RecipeCard = ({
   const Heading = headingLevel;
   return (
     <section className="recipe-card">
-      <Heading>
+      <Heading className="title">
         <Link to={`/recipes/${recipe.id}`}>{recipe.title}</Link>
       </Heading>
       <div>

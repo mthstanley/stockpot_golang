@@ -305,7 +305,35 @@ main {
   }
 }
 
-.recipe-list {
+.recipe-card {
+  .title {
+    margin: 0;
+    padding-bottom: 0.75em;
+  }
+
+  dl {
+    margin: 0;
+    display: grid;
+    grid-template-columns: max-content auto;
+    grid-column-gap: 5%;
+  }
+
+  dt {
+    grid-column-start: 1;
+    font-weight: bold;
+
+    &:after {
+      content: ":";
+    }
+  }
+
+  dd {
+    margin: 0;
+    grid-column-start: 2;
+  }
+}
+
+.card-grid {
   list-style-type: none;
   padding: 0;
   margin: 0;
@@ -316,33 +344,6 @@ main {
 
   li {
     padding: 2em;
-  }
-
-  .recipe-card {
-    .title {
-      padding: 2em;
-    }
-
-    dl {
-      margin: 0;
-      display: grid;
-      grid-template-columns: max-content auto;
-      grid-column-gap: 5%;
-    }
-
-    dt {
-      grid-column-start: 1;
-      font-weight: bold;
-
-      &:after {
-        content: ":";
-      }
-    }
-
-    dd {
-      margin: 0;
-      grid-column-start: 2;
-    }
   }
 }
 
