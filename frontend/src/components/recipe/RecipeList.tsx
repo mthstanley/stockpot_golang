@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { apiClient, ApiResponse, GetRecipeResponse } from "../../utils/api";
 import RecipeCard from "./RecipeCard";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
+import Pagination from "../navigation/Pagination";
 
 const RecipeList = () => {
   const getQueryInt = (key: string, def: number) => {
@@ -17,12 +18,6 @@ const RecipeList = () => {
   const [data, setData] = useState<ApiResponse<GetRecipeResponse[]> | null>(
     null,
   );
-
-  const getUpdatedSearchString = (key: string, value: string) => {
-    const currentParams = new URLSearchParams(searchParams);
-    currentParams.set(key, value);
-    return currentParams.toString();
-  };
 
   useEffect(() => {
     const fetchData = async () => {
@@ -56,102 +51,7 @@ const RecipeList = () => {
           </li>
         ))}
       </ul>
-      {data?.meta && (
-        <div className="pagination">
-          <span className="meta">
-            <em>
-              {data.meta.items === 0
-                ? 0
-                : (data.meta.page - 1) * data.meta.size + 1}{" "}
-              - {Math.min(data.meta.page * data.meta.size, data.meta.items)}
-            </em>{" "}
-            of <em>{data.meta.items}</em> results
-          </span>
-          <nav>
-            <ul>
-              <li>
-                <Link
-                  className={data.meta.page > 1 ? "enabled" : "disabled"}
-                  onClick={(e) => {
-                    if (data.meta && data.meta.page <= 1) {
-                      e.preventDefault();
-                    }
-                  }}
-                  to={{
-                    search: getUpdatedSearchString(
-                      "page",
-                      `${data.meta.page - 1}`,
-                    ),
-                  }}
-                >
-                  <span>&lt;</span>
-                </Link>
-              </li>
-              {data.meta.page > 1 && (
-                <>
-                  <li>
-                    <Link
-                      to={{
-                        search: getUpdatedSearchString("page", "1"),
-                      }}
-                    >
-                      1
-                    </Link>
-                  </li>
-                  <li className="ellipsis">...</li>
-                </>
-              )}
-              <li>
-                <Link
-                  className="current-page"
-                  to={{
-                    search: getUpdatedSearchString("page", `${data.meta.page}`),
-                  }}
-                >
-                  {data.meta.page}
-                </Link>
-              </li>
-              {data.meta.page < data.meta.pages && (
-                <>
-                  <li className="ellipsis">...</li>
-                  <li>
-                    <Link
-                      to={{
-                        search: getUpdatedSearchString(
-                          "page",
-                          `${data.meta.pages}`,
-                        ),
-                      }}
-                    >
-                      {data.meta.pages}
-                    </Link>
-                  </li>
-                </>
-              )}
-              <li>
-                <Link
-                  className={
-                    data.meta.page < data.meta.pages ? "enabled" : "disabled"
-                  }
-                  onClick={(e) => {
-                    if (data.meta && data.meta.page >= data.meta.pages) {
-                      e.preventDefault();
-                    }
-                  }}
-                  to={{
-                    search: getUpdatedSearchString(
-                      "page",
-                      `${data.meta.page + 1}`,
-                    ),
-                  }}
-                >
-                  <span>&gt;</span>
-                </Link>
-              </li>
-            </ul>
-          </nav>
-        </div>
-      )}
+      {data?.meta && <Pagination {...data.meta} />}
     </>
   );
 };
