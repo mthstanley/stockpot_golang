@@ -11,6 +11,10 @@ import CreateRecipePage from "./components/recipe/CreateRecipePage";
 import EditRecipePage from "./components/recipe/EditRecipePage";
 import Navbar from "./components/navigation/Navbar";
 import Signout from "./components/user/Signout";
+import CreateMealPlanPage from "./components/mealplan/CreateMealPlanPage";
+import MealPlansPage from "./components/mealplan/MealPlansPage";
+import EditMealPlanPage from "./components/mealplan/EditMealPlanPage";
+import MealPlanDetailPage from "./components/mealplan/MealPlanDetailPage";
 
 function App() {
   return (
@@ -50,6 +54,40 @@ function App() {
               element={
                 <RequireAuth>
                   <EditRecipePage />
+                </RequireAuth>
+              }
+            />
+          </Route>
+          <Route path="mealplans">
+            <Route
+              index
+              element={
+                <RequireAuth>
+                  <MealPlansPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="create"
+              element={
+                <RequireAuth>
+                  <CreateMealPlanPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path=":id"
+              element={
+                <RequireAuth>
+                  <MealPlanDetailPage />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path=":id/edit"
+              element={
+                <RequireAuth>
+                  <EditMealPlanPage />
                 </RequireAuth>
               }
             />
