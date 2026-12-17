@@ -1,0 +1,9 @@
+{
+  "name": "run-stockpot-driver",
+  "private": true,
+  "type": "module",
+  "description": "Browser driver for the run-stockpot skill. Not part of the app.",
+  "dependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}
