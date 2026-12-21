@@ -82,6 +82,18 @@ export interface MutateRecipeRequest {
   steps: Array<MutateStepRequest>;
 }
 
+export interface GetMealPlanResponse {
+  id: number;
+  name: string;
+  notes?: string;
+  owner: GetUserResponse;
+}
+
+export interface MutateMealPlanRequest {
+  name: string;
+  notes?: string;
+}
+
 export interface GetUnitResponse {
   name: string;
 }
@@ -242,6 +254,53 @@ class ApiClient {
       .post<
         ApiResponse<GetRecipeResponse>
       >(`/recipe/${updateRecipeRequest.id!}`, updateRecipeRequest)
+      .then((response) => response.data.data);
+  }
+
+  async getMealPlans({
+    page = 1,
+    size = 10,
+    search,
+  }: { page?: number; size?: number; search?: string | null } = {}): Promise<
+    ApiResponse<GetMealPlanResponse[]>
+  > {
+    return this.client
+      .get<ApiResponse<GetMealPlanResponse[]>>("/mealplan", {
+        params: { page, size, search },
+      })
+      .then((response) => response.data);
+  }
+
+  async getMealPlan(id: number): Promise<GetMealPlanResponse> {
+    return this.client
+      .get<ApiResponse<GetMealPlanResponse>>(`/mealplan/${id}`)
+      .then((response) => response.data.data);
+  }
+
+  async createMealPlan(
+    createMealPlanRequest: MutateMealPlanRequest,
+  ): Promise<GetMealPlanResponse> {
+    return this.client
+      .post<
+        ApiResponse<GetMealPlanResponse>
+      >("/mealplan", createMealPlanRequest)
+      .then((response) => response.data.data);
+  }
+
+  async updateMealPlan(
+    id: number,
+    updateMealPlanRequest: MutateMealPlanRequest,
+  ): Promise<GetMealPlanResponse> {
+    return this.client
+      .post<
+        ApiResponse<GetMealPlanResponse>
+      >(`/mealplan/${id}`, updateMealPlanRequest)
+      .then((response) => response.data.data);
+  }
+
+  async deleteMealPlan(id: number): Promise<GetMealPlanResponse> {
+    return this.client
+      .delete<ApiResponse<GetMealPlanResponse>>(`/mealplan/${id}`)
       .then((response) => response.data.data);
   }
 
