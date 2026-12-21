@@ -90,7 +90,6 @@ export interface GetMealPlanResponse {
 }
 
 export interface MutateMealPlanRequest {
-  id?: number;
   name: string;
   notes?: string;
 }
