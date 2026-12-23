@@ -752,3 +752,21 @@ dialog.modal {
     }
   }
 }
+
+.add-status {
+  margin: 0.75em 0 0;
+  font-weight: 500;
+
+  &.success {
+    color: var(--color-text);
+
+    &::before {
+      content: "✓ ";
+      color: var(--color-accent);
+    }
+  }
+
+  &.error {
+    color: var(--color-error);
+  }
+}
