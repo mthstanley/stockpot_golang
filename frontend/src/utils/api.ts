@@ -304,6 +304,17 @@ class ApiClient {
       .then((response) => response.data.data);
   }
 
+  async addRecipeToMealPlan(
+    planId: number,
+    recipeId: number,
+  ): Promise<GetRecipeResponse> {
+    return this.client
+      .post<ApiResponse<GetRecipeResponse>>(`/mealplan/${planId}/recipe`, {
+        recipe_id: recipeId,
+      })
+      .then((response) => response.data.data);
+  }
+
   async getUnits(): Promise<Set<GetUnitResponse>> {
     return this.client
       .get<ApiResponse<Set<GetUnitResponse>>>("/recipe/unit")
