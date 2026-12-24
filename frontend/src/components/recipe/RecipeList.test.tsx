@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import { ReactElement } from "react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { makeRecipe } from "../../test/fixtures";
@@ -11,12 +12,8 @@ vi.mock("../../utils/api", () => ({
 
 const getRecipes = vi.mocked(apiClient.getRecipes);
 
-const renderAt = (path: string) =>
-  render(
-    <MemoryRouter initialEntries={[path]}>
-      <RecipeList />
-    </MemoryRouter>,
-  );
+const renderAt = (path: string, list: ReactElement = <RecipeList />) =>
+  render(<MemoryRouter initialEntries={[path]}>{list}</MemoryRouter>);
 
 describe("RecipeList", () => {
   beforeEach(() => {
@@ -79,5 +76,51 @@ describe("RecipeList", () => {
       size: 10,
       search: null,
     });
+  });
+
+  it("loads recipes with a custom fetch function", async () => {
+    const fetchRecipes = vi.fn().mockResolvedValue({
+      data: [makeRecipe({ title: "Plan recipe" })],
+      meta: { page: 1, size: 10, pages: 1, items: 1 },
+    });
+
+    renderAt(
+      "/mealplans/1?search=soup",
+      <RecipeList fetchRecipes={fetchRecipes} />,
+    );
+
+    expect(await screen.findByText("Plan recipe")).toBeInTheDocument();
+    expect(fetchRecipes).toHaveBeenCalledWith({
+      page: 1,
+      size: 10,
+      search: "soup",
+    });
+    expect(getRecipes).not.toHaveBeenCalled();
+  });
+
+  it("renders actions on each recipe card", async () => {
+    getRecipes.mockResolvedValue({
+      data: [
+        makeRecipe({ id: 1, title: "Pancakes" }),
+        makeRecipe({ id: 2, title: "Waffles" }),
+      ],
+      meta: { page: 1, size: 10, pages: 1, items: 2 },
+    });
+
+    renderAt(
+      "/recipes",
+      <RecipeList
+        renderActions={(recipe) => (
+          <button type="button">Remove {recipe.title}</button>
+        )}
+      />,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Remove Pancakes" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Remove Waffles" }),
+    ).toBeInTheDocument();
   });
 });

@@ -321,6 +321,11 @@ main {
     margin: 0;
     padding-bottom: 0.75em;
   }
+
+  .card-actions {
+    display: flex;
+    gap: 0.5em;
+  }
 }
 
 .recipe-card {
