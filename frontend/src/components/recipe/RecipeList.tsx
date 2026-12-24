@@ -16,16 +16,18 @@ const fetchAllRecipes: FetchRecipes = (params) => apiClient.getRecipes(params);
 interface RecipeListProps {
   /**
    * Loads one page of recipes. Defaults to all recipes. The list fetches
-   * again whenever this changes, so wrap it in useCallback and change its
-   * dependencies to refresh the list.
+   * again whenever this changes, so keep it stable with useCallback.
    */
   fetchRecipes?: FetchRecipes;
+  /** Change this to fetch the current page again, e.g. after an edit. */
+  refreshKey?: unknown;
   /** Extra controls for each recipe card, e.g. a Remove button. */
   renderActions?: (recipe: GetRecipeResponse) => ReactNode;
 }
 
 const RecipeList = ({
   fetchRecipes = fetchAllRecipes,
+  refreshKey,
   renderActions,
 }: RecipeListProps) => {
   const [searchParams] = useSearchParams();
@@ -42,7 +44,7 @@ const RecipeList = ({
       setData(response);
     };
     fetchData();
-  }, [fetchRecipes, page, size, search]);
+  }, [fetchRecipes, refreshKey, page, size, search]);
 
   return (
     data &&

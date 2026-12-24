@@ -123,4 +123,31 @@ describe("RecipeList", () => {
       screen.getByRole("button", { name: "Remove Waffles" }),
     ).toBeInTheDocument();
   });
+
+  it("fetches again when the refresh key changes", async () => {
+    getRecipes
+      .mockResolvedValueOnce({
+        data: [makeRecipe({ id: 1, title: "Pancakes" })],
+        meta: { page: 1, size: 10, pages: 1, items: 1 },
+      })
+      .mockResolvedValueOnce({
+        data: [
+          makeRecipe({ id: 1, title: "Pancakes" }),
+          makeRecipe({ id: 2, title: "Waffles" }),
+        ],
+        meta: { page: 1, size: 10, pages: 1, items: 2 },
+      });
+
+    const { rerender } = renderAt("/recipes", <RecipeList refreshKey={0} />);
+    expect(await screen.findByText("Pancakes")).toBeInTheDocument();
+
+    rerender(
+      <MemoryRouter initialEntries={["/recipes"]}>
+        <RecipeList refreshKey={1} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("Waffles")).toBeInTheDocument();
+    expect(getRecipes).toHaveBeenCalledTimes(2);
+  });
 });
