@@ -304,6 +304,21 @@ class ApiClient {
       .then((response) => response.data.data);
   }
 
+  async getMealPlanRecipes(
+    planId: number,
+    {
+      page = 1,
+      size = 10,
+      search,
+    }: { page?: number; size?: number; search?: string | null } = {},
+  ): Promise<ApiResponse<GetRecipeResponse[]>> {
+    return this.client
+      .get<ApiResponse<GetRecipeResponse[]>>(`/mealplan/${planId}/recipe`, {
+        params: { page, size, search },
+      })
+      .then((response) => response.data);
+  }
+
   async addRecipeToMealPlan(
     planId: number,
     recipeId: number,
