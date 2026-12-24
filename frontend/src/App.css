@@ -602,6 +602,25 @@ button.primary {
       margin-top: 1em;
     }
   }
+
+  .recipes-header {
+    padding: 2em 2em 0;
+
+    h2 {
+      margin: 0;
+    }
+
+    form.search {
+      max-width: 24rem;
+      margin-top: 1em;
+    }
+
+    input.search {
+      width: 100%;
+      padding-top: 0.5em;
+      padding-bottom: 0.5em;
+    }
+  }
 }
 
 dialog.modal {

@@ -1,5 +1,5 @@
-import { Link, useNavigate, useParams } from "react-router";
-import { useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   apiClient,
   GetMealPlanResponse,
@@ -7,10 +7,14 @@ import {
 } from "../../utils/api";
 import Modal from "../Modal";
 import SearchableDropdown from "../SearchableDropdown";
+import SearchBar from "../SearchBar";
+import RecipeList, { FetchRecipes } from "../recipe/RecipeList";
 
 const MealPlanDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const search = searchParams.get("search") ?? "";
   const [mealPlan, setMealPlan] = useState<GetMealPlanResponse>();
   const [deleting, setDeleting] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -39,6 +43,26 @@ const MealPlanDetailPage = () => {
     }
   };
 
+  // Bumped after the plan's recipes change so the list fetches again.
+  const [recipesVersion, setRecipesVersion] = useState(0);
+  const fetchPlanRecipes = useCallback<FetchRecipes>(
+    (params) => apiClient.getMealPlanRecipes(Number(id), params),
+    [id],
+  );
+
+  const handleSearch = (query: string) => {
+    setSearchParams((params) => {
+      if (query) {
+        params.set("search", query);
+      } else {
+        params.delete("search");
+      }
+      // A new search starts from the first page.
+      params.delete("page");
+      return params;
+    });
+  };
+
   const fetchRecipes = async (query: string): Promise<GetRecipeResponse[]> => {
     return apiClient.getRecipes({ search: query }).then((resp) => resp.data);
   };
@@ -50,6 +74,7 @@ const MealPlanDetailPage = () => {
     try {
       await apiClient.addRecipeToMealPlan(mealPlan.id, recipe.id);
       setAddStatus({ kind: "success", message: `Added "${recipe.title}"` });
+      setRecipesVersion((v) => v + 1);
     } catch (err) {
       console.error(err);
       setAddStatus({
@@ -103,6 +128,21 @@ const MealPlanDetailPage = () => {
             </p>
           </Modal>
         </header>
+        <section className="recipes" aria-labelledby="meal-plan-recipes">
+          <div className="recipes-header">
+            <h2 id="meal-plan-recipes">Recipes</h2>
+            <SearchBar
+              label="Search this plan's recipes"
+              placeholder="Search recipes in this plan"
+              value={search}
+              onSearch={handleSearch}
+            />
+          </div>
+          <RecipeList
+            fetchRecipes={fetchPlanRecipes}
+            refreshKey={recipesVersion}
+          />
+        </section>
       </article>
     )
   );
