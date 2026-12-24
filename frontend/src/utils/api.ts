@@ -330,6 +330,17 @@ class ApiClient {
       .then((response) => response.data.data);
   }
 
+  async removeRecipeFromMealPlan(
+    planId: number,
+    recipeId: number,
+  ): Promise<GetRecipeResponse> {
+    return this.client
+      .delete<
+        ApiResponse<GetRecipeResponse>
+      >(`/mealplan/${planId}/recipe/${recipeId}`)
+      .then((response) => response.data.data);
+  }
+
   async getUnits(): Promise<Set<GetUnitResponse>> {
     return this.client
       .get<ApiResponse<Set<GetUnitResponse>>>("/recipe/unit")
