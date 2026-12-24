@@ -1,23 +1,10 @@
-import { Link, useSearchParams } from "react-router";
+import { Link } from "react-router";
 import MealPlanList from "./MealPlanList";
 import SearchBar from "../SearchBar";
+import { useSearchQuery } from "../../utils/query";
 
 const MealPlansPage = () => {
-  const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.get("search") ?? "";
-
-  const handleSearch = (query: string) => {
-    setSearchParams((params) => {
-      if (query) {
-        params.set("search", query);
-      } else {
-        params.delete("search");
-      }
-      // A new search starts from the first page.
-      params.delete("page");
-      return params;
-    });
-  };
+  const [search, setSearch] = useSearchQuery();
 
   return (
     <>
@@ -32,7 +19,7 @@ const MealPlansPage = () => {
         <SearchBar
           label="Search meal plans"
           value={search}
-          onSearch={handleSearch}
+          onSearch={setSearch}
         />
       </header>
       <MealPlanList />

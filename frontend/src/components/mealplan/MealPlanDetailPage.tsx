@@ -1,4 +1,4 @@
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   apiClient,
@@ -9,12 +9,12 @@ import Modal from "../Modal";
 import SearchableDropdown from "../SearchableDropdown";
 import SearchBar from "../SearchBar";
 import RecipeList, { FetchRecipes } from "../recipe/RecipeList";
+import { useSearchQuery } from "../../utils/query";
 
 const MealPlanDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const search = searchParams.get("search") ?? "";
+  const [search, setSearch] = useSearchQuery();
   const [mealPlan, setMealPlan] = useState<GetMealPlanResponse>();
   const [deleting, setDeleting] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
@@ -49,19 +49,6 @@ const MealPlanDetailPage = () => {
     (params) => apiClient.getMealPlanRecipes(Number(id), params),
     [id],
   );
-
-  const handleSearch = (query: string) => {
-    setSearchParams((params) => {
-      if (query) {
-        params.set("search", query);
-      } else {
-        params.delete("search");
-      }
-      // A new search starts from the first page.
-      params.delete("page");
-      return params;
-    });
-  };
 
   const fetchRecipes = async (query: string): Promise<GetRecipeResponse[]> => {
     return apiClient.getRecipes({ search: query }).then((resp) => resp.data);
@@ -135,7 +122,7 @@ const MealPlanDetailPage = () => {
               label="Search this plan's recipes"
               placeholder="Search recipes in this plan"
               value={search}
-              onSearch={handleSearch}
+              onSearch={setSearch}
             />
           </div>
           <RecipeList
