@@ -22,6 +22,11 @@ const MealPlanDetailPage = () => {
     kind: "success" | "error";
     message: string;
   } | null>(null);
+  const [removing, setRemoving] = useState<ReadonlySet<number>>(new Set());
+  const [removeStatus, setRemoveStatus] = useState<{
+    kind: "success" | "error";
+    message: string;
+  } | null>(null);
 
   useEffect(() => {
     const fetchMealPlan = async () => {
@@ -67,6 +72,33 @@ const MealPlanDetailPage = () => {
       setAddStatus({
         kind: "error",
         message: `Couldn't add "${recipe.title}". Please try again.`,
+      });
+    }
+  };
+
+  const removeRecipe = async (recipe: GetRecipeResponse): Promise<void> => {
+    if (!mealPlan) {
+      return;
+    }
+    setRemoving((ids) => new Set(ids).add(recipe.id));
+    try {
+      await apiClient.removeRecipeFromMealPlan(mealPlan.id, recipe.id);
+      setRemoveStatus({
+        kind: "success",
+        message: `Removed "${recipe.title}"`,
+      });
+      setRecipesVersion((v) => v + 1);
+    } catch (err) {
+      console.error(err);
+      setRemoveStatus({
+        kind: "error",
+        message: `Couldn't remove "${recipe.title}". Please try again.`,
+      });
+    } finally {
+      setRemoving((ids) => {
+        const next = new Set(ids);
+        next.delete(recipe.id);
+        return next;
       });
     }
   };
@@ -125,9 +157,26 @@ const MealPlanDetailPage = () => {
               onSearch={setSearch}
             />
           </div>
+          {/* Always rendered so screen readers announce each new message */}
+          <p
+            role="status"
+            className={`remove-status ${removeStatus?.kind ?? ""}`}
+          >
+            {removeStatus?.message}
+          </p>
           <RecipeList
             fetchRecipes={fetchPlanRecipes}
             refreshKey={recipesVersion}
+            renderActions={(recipe) => (
+              <button
+                type="button"
+                onClick={() => removeRecipe(recipe)}
+                disabled={removing.has(recipe.id)}
+                aria-label={`Remove "${recipe.title}" from this plan`}
+              >
+                {removing.has(recipe.id) ? "Removing…" : "Remove"}
+              </button>
+            )}
           />
         </section>
       </article>

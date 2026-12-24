@@ -325,6 +325,7 @@ main {
   .card-actions {
     display: flex;
     gap: 0.5em;
+    margin-top: 1em;
   }
 }
 
@@ -603,6 +604,10 @@ button.primary {
     }
   }
 
+  .remove-status {
+    padding: 0 2em;
+  }
+
   .recipes-header {
     padding: 2em 2em 0;
 
@@ -777,7 +782,8 @@ dialog.modal {
   }
 }
 
-.add-status {
+.add-status,
+.remove-status {
   margin: 0.75em 0 0;
   font-weight: 500;
 
