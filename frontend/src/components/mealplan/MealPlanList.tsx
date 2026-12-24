@@ -27,6 +27,7 @@ const MealPlanList = () => {
     data.meta && (
       <CardGrid
         items={data.data}
+        getKey={(mealPlan) => mealPlan.id}
         renderItem={(mealPlan: GetMealPlanResponse) => (
           <MealPlanCard mealPlan={mealPlan} headingLevel="h2" />
         )}

@@ -51,6 +51,7 @@ const RecipeList = ({
     data.meta && (
       <CardGrid
         items={data.data}
+        getKey={(recipe) => recipe.id}
         renderItem={(recipe: GetRecipeResponse) => (
           <RecipeCard
             recipe={recipe}
