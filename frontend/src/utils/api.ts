@@ -304,6 +304,43 @@ class ApiClient {
       .then((response) => response.data.data);
   }
 
+  async getMealPlanRecipes(
+    planId: number,
+    {
+      page = 1,
+      size = 10,
+      search,
+    }: { page?: number; size?: number; search?: string | null } = {},
+  ): Promise<ApiResponse<GetRecipeResponse[]>> {
+    return this.client
+      .get<ApiResponse<GetRecipeResponse[]>>(`/mealplan/${planId}/recipe`, {
+        params: { page, size, search },
+      })
+      .then((response) => response.data);
+  }
+
+  async addRecipeToMealPlan(
+    planId: number,
+    recipeId: number,
+  ): Promise<GetRecipeResponse> {
+    return this.client
+      .post<ApiResponse<GetRecipeResponse>>(`/mealplan/${planId}/recipe`, {
+        recipe_id: recipeId,
+      })
+      .then((response) => response.data.data);
+  }
+
+  async removeRecipeFromMealPlan(
+    planId: number,
+    recipeId: number,
+  ): Promise<GetRecipeResponse> {
+    return this.client
+      .delete<
+        ApiResponse<GetRecipeResponse>
+      >(`/mealplan/${planId}/recipe/${recipeId}`)
+      .then((response) => response.data.data);
+  }
+
   async getUnits(): Promise<Set<GetUnitResponse>> {
     return this.client
       .get<ApiResponse<Set<GetUnitResponse>>>("/recipe/unit")

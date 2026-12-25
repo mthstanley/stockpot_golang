@@ -34,6 +34,9 @@
   --color-on-accent: #ffffff;
   --color-focus-ring: var(--color-accent);
 
+  /* Error messages */
+  --color-error: #b91c1c;
+
   /* Navbar (always dark, in both modes) */
   --color-nav-bg: #1f2937;
   --color-nav-text: #f9fafb;
@@ -65,6 +68,8 @@
     --color-accent: #a5b4fc;
     --color-accent-hover: #c7d2fe;
     --color-on-accent: #1c1c1e;
+
+    --color-error: #fca5a5;
 
     --color-nav-bg: #111113;
     --color-nav-hover-bg: #2f2f35;

@@ -1,3 +1,4 @@
+import { ReactNode } from "react";
 import { Link } from "react-router";
 import { GetRecipeResponse } from "../../utils/api";
 import RecipeMeta from "./RecipeMeta";
@@ -7,9 +8,11 @@ type HeadingLevel = "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
 const RecipeCard = ({
   recipe,
   headingLevel,
+  actions,
 }: {
   recipe: GetRecipeResponse;
   headingLevel: HeadingLevel;
+  actions?: ReactNode;
 }) => {
   const Heading = headingLevel;
   return (
@@ -21,6 +24,7 @@ const RecipeCard = ({
         <RecipeMeta recipe={recipe} />
       </div>
       <p>{recipe.description}</p>
+      {actions && <div className="card-actions">{actions}</div>}
     </section>
   );
 };

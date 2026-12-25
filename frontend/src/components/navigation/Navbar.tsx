@@ -1,16 +1,14 @@
 import { createSearchParams, NavLink, useNavigate } from "react-router";
 import { useAuth } from "../auth/authContext";
 import { config } from "../../config";
-import { ChangeEvent, FormEvent, useState } from "react";
+import SearchBar from "../SearchBar";
 
 const Navbar = () => {
   const auth = useAuth();
 
-  const [search, setSearch] = useState("");
   const navigate = useNavigate();
-  const handleSearch = (e: FormEvent) => {
-    e.preventDefault();
-    if (search.trim()) {
+  const handleSearch = (search: string) => {
+    if (search) {
       navigate({
         pathname: "/recipes",
         search: `?${createSearchParams({ search })}`,
@@ -27,18 +25,11 @@ const Navbar = () => {
           <h2>Stockpot</h2>
         </div>
         <div className="searchbar">
-          <form className="search" onSubmit={handleSearch}>
-            <input
-              className="search"
-              type="text"
-              name="search"
-              value={search}
-              onChange={(e: ChangeEvent<HTMLInputElement>) =>
-                setSearch(e.target.value)
-              }
-              placeholder="What's on the menu?"
-            />
-          </form>
+          <SearchBar
+            label="Search recipes"
+            placeholder="What's on the menu?"
+            onSearch={handleSearch}
+          />
         </div>
         <div className="links">
           <ul>
