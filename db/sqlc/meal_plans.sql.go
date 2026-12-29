@@ -93,6 +93,77 @@ func (q *Queries) DeleteMealPlanRecipe(ctx context.Context, arg DeleteMealPlanRe
 	return result.RowsAffected(), nil
 }
 
+const getAllMealPlanRecipes = `-- name: GetAllMealPlanRecipes :many
+SELECT
+    r.id as id,
+    r.title as title,
+    r.description as description,
+    au.id, au.name,
+    EXTRACT(EPOCH FROM r.prep_time)::bigint_nullable as prep_time,
+    EXTRACT(EPOCH FROM r.cook_time)::bigint_nullable as cook_time,
+    EXTRACT(EPOCH FROM r.inactive_time)::bigint_nullable as inactive_time,
+    r.yield_quantity as yield_quantity,
+    ru.id, ru.name,
+    r.min_servings as min_servings,
+    r.max_servings as max_servings
+FROM
+    recipe AS r
+    JOIN meal_plan_recipe mpr ON mpr.recipe = r.id AND mpr.meal_plan = $1
+    JOIN app_user au ON r.author = au.id
+    JOIN unit ru ON r.yield_units = ru.id
+ORDER BY
+    mpr.added_at ASC,
+    r.id ASC
+`
+
+type GetAllMealPlanRecipesRow struct {
+	ID            int64
+	Title         string
+	Description   pgtype.Text
+	AppUser       AppUser
+	PrepTime      pgtype.Numeric
+	CookTime      pgtype.Numeric
+	InactiveTime  pgtype.Numeric
+	YieldQuantity float64
+	Unit          Unit
+	MinServings   pgtype.Int4
+	MaxServings   pgtype.Int4
+}
+
+func (q *Queries) GetAllMealPlanRecipes(ctx context.Context, mealPlan int64) ([]GetAllMealPlanRecipesRow, error) {
+	rows, err := q.db.Query(ctx, getAllMealPlanRecipes, mealPlan)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []GetAllMealPlanRecipesRow
+	for rows.Next() {
+		var i GetAllMealPlanRecipesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Title,
+			&i.Description,
+			&i.AppUser.ID,
+			&i.AppUser.Name,
+			&i.PrepTime,
+			&i.CookTime,
+			&i.InactiveTime,
+			&i.YieldQuantity,
+			&i.Unit.ID,
+			&i.Unit.Name,
+			&i.MinServings,
+			&i.MaxServings,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getMealPlan = `-- name: GetMealPlan :one
 SELECT
     mp.id,
