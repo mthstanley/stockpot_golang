@@ -308,3 +308,44 @@ func (h MealPlanHandler) HandleRemoveMealPlanRecipe(w http.ResponseWriter, r *ht
 
 	return writeJSON(w, http.StatusOK, APIResponse[GetRecipe]{Data: convertToGetRecipe(*removed)})
 }
+
+type GetAmount struct {
+	Quantity float64 `json:"quantity"`
+	Units    string  `json:"units"`
+}
+
+type GetShoppingListItem struct {
+	Ingredient string      `json:"ingredient"`
+	Amounts    []GetAmount `json:"amounts"`
+	Recipes    []string    `json:"recipes"`
+}
+
+func convertToGetShoppingListItem(item mealplan.ShoppingListItem) GetShoppingListItem {
+	amounts := make([]GetAmount, 0, len(item.Amounts))
+	for _, a := range item.Amounts {
+		amounts = append(amounts, GetAmount{Quantity: a.Quantity, Units: a.Units})
+	}
+	return GetShoppingListItem{
+		Ingredient: item.Ingredient,
+		Amounts:    amounts,
+		Recipes:    item.Recipes,
+	}
+}
+
+func (h MealPlanHandler) HandleGetMealPlanShoppingList(w http.ResponseWriter, r *http.Request) error {
+	planID, err := h.ownedMealPlanID(r)
+	if err != nil {
+		return err
+	}
+
+	list, err := h.mealPlanService.ShoppingList(r.Context(), planID)
+	if err != nil {
+		return fmt.Errorf("failed to get meal plan shopping list: %w", err)
+	}
+
+	items := make([]GetShoppingListItem, 0, len(list))
+	for _, item := range list {
+		items = append(items, convertToGetShoppingListItem(item))
+	}
+	return writeJSON(w, http.StatusOK, APIResponse[[]GetShoppingListItem]{Data: items})
+}

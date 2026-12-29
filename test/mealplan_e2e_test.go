@@ -385,6 +385,7 @@ func TestMealPlanRequiresAuth(t *testing.T) {
 		{"GET", "/mealplan/1"},
 		{"POST", "/mealplan/1"},
 		{"DELETE", "/mealplan/1"},
+		{"GET", "/mealplan/1/shopping-list"},
 	} {
 		t.Run(tt.method+" "+tt.path, func(t *testing.T) {
 			status, res := anon.do(tt.method, tt.path, "")
