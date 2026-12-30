@@ -94,6 +94,17 @@ export interface MutateMealPlanRequest {
   notes?: string;
 }
 
+export interface ShoppingListAmount {
+  quantity: number;
+  units: string;
+}
+
+export interface ShoppingListItemResponse {
+  ingredient: string;
+  amounts: Array<ShoppingListAmount>;
+  recipes: Array<string>;
+}
+
 export interface GetUnitResponse {
   name: string;
 }
@@ -338,6 +349,14 @@ class ApiClient {
       .delete<
         ApiResponse<GetRecipeResponse>
       >(`/mealplan/${planId}/recipe/${recipeId}`)
+      .then((response) => response.data.data);
+  }
+
+  async getShoppingList(planId: number): Promise<ShoppingListItemResponse[]> {
+    return this.client
+      .get<
+        ApiResponse<ShoppingListItemResponse[]>
+      >(`/mealplan/${planId}/shopping-list`)
       .then((response) => response.data.data);
   }
 

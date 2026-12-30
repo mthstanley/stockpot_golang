@@ -1,4 +1,8 @@
-import { GetMealPlanResponse, GetRecipeResponse } from "../utils/api";
+import {
+  GetMealPlanResponse,
+  GetRecipeResponse,
+  ShoppingListItemResponse,
+} from "../utils/api";
 
 export const makeRecipe = (
   overrides: Partial<GetRecipeResponse> = {},
@@ -26,5 +30,14 @@ export const makeMealPlan = (
   name: "Week 1",
   notes: "Prep on Sunday",
   owner: { id: 1, name: "Matt" },
+  ...overrides,
+});
+
+export const makeShoppingListItem = (
+  overrides: Partial<ShoppingListItemResponse> = {},
+): ShoppingListItemResponse => ({
+  ingredient: "flour",
+  amounts: [{ quantity: 2, units: "cups" }],
+  recipes: ["Pancakes"],
   ...overrides,
 });

@@ -608,6 +608,46 @@ button.primary {
     padding: 0 2em;
   }
 
+  .shopping {
+    margin-top: 2em;
+    padding: 2em;
+    border-top: 1px solid var(--color-border);
+
+    h2 {
+      margin: 0 0 1em;
+    }
+
+    .empty,
+    .error {
+      margin: 0;
+      color: var(--color-text-muted);
+    }
+
+    .error {
+      color: var(--color-error);
+    }
+  }
+
+  .shopping-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      flex-direction: column;
+      padding: 0.5em 0;
+    }
+
+    .ingredient {
+      font-weight: 600;
+    }
+
+    .from {
+      color: var(--color-text-muted);
+    }
+  }
+
   .recipes-header {
     padding: 2em 2em 0;
 
