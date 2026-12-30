@@ -4,11 +4,13 @@ import {
   apiClient,
   GetMealPlanResponse,
   GetRecipeResponse,
+  ShoppingListItemResponse,
 } from "../../utils/api";
 import Modal from "../Modal";
 import SearchableDropdown from "../SearchableDropdown";
 import SearchBar from "../SearchBar";
 import RecipeList, { FetchRecipes } from "../recipe/RecipeList";
+import ShoppingList from "./ShoppingList";
 import { useSearchQuery } from "../../utils/query";
 
 const MealPlanDetailPage = () => {
@@ -54,6 +56,33 @@ const MealPlanDetailPage = () => {
     (params) => apiClient.getMealPlanRecipes(Number(id), params),
     [id],
   );
+
+  // The shopping list covers every recipe in the plan, so it only refetches
+  // when recipes are added or removed, not when the recipe list is paged or
+  // searched.
+  const [shoppingList, setShoppingList] =
+    useState<ShoppingListItemResponse[]>();
+  const [shoppingListError, setShoppingListError] = useState(false);
+  useEffect(() => {
+    let ignore = false;
+    apiClient
+      .getShoppingList(Number(id))
+      .then((items) => {
+        if (!ignore) {
+          setShoppingList(items);
+          setShoppingListError(false);
+        }
+      })
+      .catch((err) => {
+        console.error(err);
+        if (!ignore) {
+          setShoppingListError(true);
+        }
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [id, recipesVersion]);
 
   const fetchRecipes = async (query: string): Promise<GetRecipeResponse[]> => {
     return apiClient.getRecipes({ search: query }).then((resp) => resp.data);
@@ -178,6 +207,14 @@ const MealPlanDetailPage = () => {
               </button>
             )}
           />
+        </section>
+        <section className="shopping" aria-labelledby="meal-plan-shopping-list">
+          <h2 id="meal-plan-shopping-list">Shopping list</h2>
+          {shoppingListError ? (
+            <p className="error">Couldn't load the shopping list.</p>
+          ) : (
+            shoppingList && <ShoppingList items={shoppingList} />
+          )}
         </section>
       </article>
     )
