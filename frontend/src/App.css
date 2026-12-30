@@ -670,7 +670,11 @@ button.primary {
 
 dialog.modal {
   width: min(32rem, calc(100% - 2rem));
-  max-height: calc(100vh - 4rem);
+  /* Pinned near the top rather than centered, so the dialog grows and
+     shrinks from the bottom and the search input stays put as results
+     come and go */
+  margin-block: 10vh auto;
+  max-height: calc(100vh - 10vh - 2rem);
   padding: 0;
   border: 1px solid var(--color-border);
   border-radius: 12px;
@@ -839,4 +843,10 @@ dialog.modal {
   &.error {
     color: var(--color-error);
   }
+}
+
+/* Reserve the line before any message arrives so the dialog doesn't grow
+   when "Added …" appears */
+.add-status {
+  min-height: 1lh;
 }
