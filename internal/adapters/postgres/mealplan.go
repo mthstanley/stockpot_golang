@@ -172,6 +172,21 @@ func (r MealPlanRepository) GetRecipes(ctx context.Context, planID int64, page i
 	return hydrateRecipes(ctx, queries, dbRecipes)
 }
 
+func (r MealPlanRepository) GetAllRecipes(ctx context.Context, planID int64) ([]recipe.Recipe, error) {
+	queries := db.New(r.db)
+
+	dbRows, err := queries.GetAllMealPlanRecipes(ctx, planID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to retrieve meal plan recipes: %w", err)
+	}
+
+	dbRecipes := make([]db.GetRecipesRow, 0, len(dbRows))
+	for _, row := range dbRows {
+		dbRecipes = append(dbRecipes, db.GetRecipesRow(row))
+	}
+	return hydrateRecipes(ctx, queries, dbRecipes)
+}
+
 // AddRecipe adds a recipe to a plan. Adding one that is already in the plan
 // does nothing.
 func (r MealPlanRepository) AddRecipe(ctx context.Context, planID int64, recipeID int64) error {

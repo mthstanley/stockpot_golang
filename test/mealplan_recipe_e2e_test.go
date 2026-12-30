@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -16,15 +17,21 @@ import (
 func (c testClient) createRecipe(title, ingredient string) int64 {
 	c.t.Helper()
 
+	return c.createRecipeWithIngredients(title, ingredientJSON(ingredient, 1, "grams"))
+}
+
+// createRecipeWithIngredients creates a recipe with the given ingredient JSON
+// objects and returns its id.
+func (c testClient) createRecipeWithIngredients(title string, ingredients ...string) int64 {
+	c.t.Helper()
+
 	body := fmt.Sprintf(`{
 		"title": %q,
 		"yield_quantity": 1,
 		"yield_units": "grams",
-		"ingredients": [
-			{"ingredient": %q, "quantity": 1, "units": "grams", "preparation": ""}
-		],
+		"ingredients": [%s],
 		"steps": []
-	}`, title, ingredient)
+	}`, title, strings.Join(ingredients, ","))
 	status, res := c.do("POST", "/recipe", body)
 	if status != 201 {
 		c.t.Fatalf("expected status code 201 creating recipe, got %d: %s", status, res)
@@ -38,6 +45,10 @@ func (c testClient) createRecipe(title, ingredient string) int64 {
 		c.t.Fatalf("expected no error, got %v", err)
 	}
 	return created.Data.ID
+}
+
+func ingredientJSON(name string, quantity float64, units string) string {
+	return fmt.Sprintf(`{"ingredient": %q, "quantity": %v, "units": %q, "preparation": ""}`, name, quantity, units)
 }
 
 func (c testClient) addPlanRecipe(planID, recipeID int64) {
