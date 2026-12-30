@@ -13,6 +13,13 @@ import RecipeList, { FetchRecipes } from "../recipe/RecipeList";
 import ShoppingList from "./ShoppingList";
 import { useSearchQuery } from "../../utils/query";
 
+// Defined outside the component so its identity is stable: SearchableDropdown
+// refetches when fetchOptions changes, and a new function on each render
+// reopened the results right after a recipe was added.
+const fetchRecipes = async (query: string): Promise<GetRecipeResponse[]> => {
+  return apiClient.getRecipes({ search: query }).then((resp) => resp.data);
+};
+
 const MealPlanDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -83,10 +90,6 @@ const MealPlanDetailPage = () => {
       ignore = true;
     };
   }, [id, recipesVersion]);
-
-  const fetchRecipes = async (query: string): Promise<GetRecipeResponse[]> => {
-    return apiClient.getRecipes({ search: query }).then((resp) => resp.data);
-  };
 
   const addRecipe = async (recipe: GetRecipeResponse): Promise<void> => {
     if (!mealPlan) {
