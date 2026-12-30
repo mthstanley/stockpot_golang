@@ -628,6 +628,22 @@ button.primary {
     }
   }
 
+  .shopping-actions {
+    display: flex;
+    align-items: center;
+    gap: 1em;
+    margin-bottom: 1em;
+
+    .copy-status {
+      margin: 0;
+      color: var(--color-text-muted);
+
+      &.failed {
+        color: var(--color-error);
+      }
+    }
+  }
+
   .shopping-list {
     margin: 0;
     padding: 0;
