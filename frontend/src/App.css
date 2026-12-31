@@ -125,6 +125,8 @@ input.search {
 nav.navbar {
   position: fixed;
   top: 0;
+  /* Keep above positioned page content (e.g. search bars) while scrolling */
+  z-index: 100;
   background-color: var(--color-nav-bg);
   color: var(--color-nav-text);
   width: 100%;
